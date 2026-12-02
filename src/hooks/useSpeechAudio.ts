@@ -36,17 +36,17 @@ function pcmBytesToWavBlob(pcmBytes: Uint8Array, sampleRate = 24000): Blob {
   return new Blob([header, pcmBytes.buffer as ArrayBuffer], { type: 'audio/wav' });
 }
 
-function pickEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+function pickItalianVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   if (!voices.length) return null;
-  const isEnUs = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().replace('_', '-') === 'en-us';
-  const isEn = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().startsWith('en');
+  const isItIt = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().replace('_', '-') === 'it-it';
+  const isIt = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().startsWith('it');
 
   return (
-    voices.find((v) => isEnUs(v) && /google|samantha|alex|daniel|natural|aria|jenny|guy/i.test(v.name)) ||
-    voices.find((v) => isEnUs(v)) ||
-    voices.find((v) => isEn(v) && /google|natural|english/i.test(v.name)) ||
-    voices.find((v) => isEn(v)) ||
-    voices.find((v) => /english/i.test(v.name)) ||
+    voices.find((v) => isItIt(v) && /google|alice|luca|cosimo|elsa|natural|diego/i.test(v.name)) ||
+    voices.find((v) => isItIt(v)) ||
+    voices.find((v) => isIt(v) && /google|natural|italian/i.test(v.name)) ||
+    voices.find((v) => isIt(v)) ||
+    voices.find((v) => /italian/i.test(v.name)) ||
     null
   );
 }
@@ -132,7 +132,7 @@ export function useSpeechAudio() {
 
   const fallbackSpeak = useCallback((id: string, text: string, slow: boolean) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setAudioError('Voice playback is not supported on this browser.');
+      setAudioError('La riproduzione vocale non è supportata su questo browser.');
       return;
     }
     if (speechTimerRef.current) {
@@ -145,14 +145,14 @@ export function useSpeechAudio() {
       if (voices.length > 0) {
         voicesRef.current = voices;
       }
-      const englishVoice = pickEnglishVoice(voicesRef.current);
+      const italianVoice = pickItalianVoice(voicesRef.current);
 
       const utterance = new SpeechSynthesisUtterance(text);
-      if (englishVoice) {
-        utterance.voice = englishVoice;
-        utterance.lang = englishVoice.lang;
+      if (italianVoice) {
+        utterance.voice = italianVoice;
+        utterance.lang = italianVoice.lang;
       } else {
-        utterance.lang = 'en-US';
+        utterance.lang = 'it-IT';
       }
       utterance.rate = slow ? 0.86 : 1.03;
       utterance.onstart = () => setPlayingId(id);
@@ -277,6 +277,7 @@ export function useSpeechAudio() {
       const cachedUrl = cacheRef.current.get(cacheKey);
       if (cachedUrl) {
         const audio = new Audio(cachedUrl);
+        audio.playbackRate = useSlow ? 0.85 : 1.0;
         audioRef.current = audio;
         setPlayingId(id);
         audio.onended = () => setPlayingId((curr) => (curr === id ? null : curr));
@@ -288,7 +289,7 @@ export function useSpeechAudio() {
         return;
       }
 
-      // 2. Fast automatic Cloud HD Audio (1.4s budget) -> instant Free English MP3 -> Browser SpeechSynthesis
+      // 2. Fast automatic Cloud HD Audio (1.4s budget) -> instant Free Italian MP3 -> Browser SpeechSynthesis
       const controller = new AbortController();
       abortRef.current = controller;
       setLoadingId(id);

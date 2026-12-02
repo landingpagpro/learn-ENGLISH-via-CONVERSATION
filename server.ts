@@ -22,7 +22,7 @@ interface SavedLinks {
   updatedAt: number;
 }
 
-const LINKS_STORE_PATH = path.join(os.tmpdir(), 'learn-english-talking-links.json');
+const LINKS_STORE_PATH = path.join(os.tmpdir(), 'impara-italiano-parlando-links.json');
 
 function normalizeOriginUrl(raw?: string | null): string | null {
   if (!raw || typeof raw !== 'string') return null;
@@ -311,7 +311,6 @@ function getOrderedCandidates(
       if (!addCandidate(c) && picked.length >= maxCandidates) break;
     }
   } else {
-    // Guarantee at least 1-2 slots for fallback models so primary model doesn't starve them
     const fallbackReserve = Math.min(models.length - 1, Math.max(1, Math.floor(maxCandidates / 3)));
     const primaryQuota = Math.max(1, maxCandidates - fallbackReserve);
 
@@ -324,7 +323,6 @@ function getOrderedCandidates(
         addCandidate(c);
       }
     }
-    // Backfill remaining slots if any model had fewer healthy keys
     for (let mIdx = 0; mIdx < models.length && picked.length < maxCandidates; mIdx++) {
       for (const c of healthyByModel[mIdx]) {
         addCandidate(c);
@@ -333,12 +331,10 @@ function getOrderedCandidates(
   }
 
   if (picked.length > 0) {
-    // Keep recently proven pairs at the front while preserving model preference
     picked.sort((a, b) => b.score - a.score);
     return picked.map(({ apiKey, client, model }) => ({ apiKey, client, model }));
   }
 
-  // If every (key, model) is in cooldown, try up to 4 candidates preferring previously proven pairs first
   cooling.sort((a, b) => {
     const aProven = lastSuccessAt.get(`${a.apiKey}:${a.model}`) || 0;
     const bProven = lastSuccessAt.get(`${b.apiKey}:${b.model}`) || 0;
@@ -472,24 +468,24 @@ function formatServerError(err: unknown, fallbackMsg: string): { status: number;
 
 const SCENARIO_CONTEXT: Record<string, string> = {
   conversation:
-    'Open, deeply informed English conversation across every walk of life: natural sciences, technology, world cultures, religions and spirituality, history, philosophy, arts, health, economics, and everyday life.',
+    'Conversazione aperta e approfondita in italiano su tutti gli ambiti della vita: scienze naturali, tecnologia, culture del mondo, religioni e spiritualità, storia, filosofia, arti, salute, economia e vita quotidiana.',
   airport:
-    'At an international airport (check-in counter, TSA security, boarding gate, baggage claim). Act as a helpful travel partner or airline staff member.',
+    'In un aeroporto internazionale in Italia (banco check-in, controlli di sicurezza, gate d’imbarco, ritiro bagagli). Comportati come un addetto o compagno di viaggio cortese.',
   work:
-    'At a modern English-speaking workplace. Act as a friendly coworker chatting before a meeting, discussing tasks, deadlines, and teamwork.',
+    'In un moderno ufficio italiano. Comportati come un collega cordiale che parla di riunioni, progetti, scadenze e lavoro di squadra.',
   doctor:
-    'At a medical clinic. Act as a warm, reassuring English-speaking doctor asking about symptoms and explaining next steps clearly.',
+    'In un ambulatorio medico in Italia. Comportati come un medico rassicurante e chiaro che chiede i sintomi e spiega i passi successivi.',
   meeting:
-    'Meeting someone new at a neighborhood coffee shop or social event. Act as a friendly conversation partner who enjoys meeting new people.',
+    'Conoscere una nuova persona al bar o a un evento sociale in Italia. Comportati come un interlocutore amichevole che ama fare nuove amicizie.',
 };
 
 const LEVEL_INSTRUCTIONS: Record<string, string> = {
   beginner:
-    'BEGINNER (A1-A2): Use very simple, high-frequency English words and short sentences (1-2 short sentences max). Avoid complex idioms or slang. Speak gently and patiently.',
+    'PRINCIPIANTE (A1-A2): Usa parole italiane molto semplici e frequenti con frasi brevi (1-2 frasi brevi max). Evita espressioni idiomatiche complesse.',
   intermediate:
-    'INTERMEDIATE (B1-B2): Use natural everyday conversational English, common expressions, and 2-3 friendly sentences. Ask engaging follow-up questions.',
+    'INTERMEDIO (B1-B2): Usa un italiano quotidiano naturale e scorrevole con espressioni comuni e 2-3 frasi cordiali. Fai domande pertinenti.',
   advanced:
-    'ADVANCED (C1-C2): Use authentic, idiomatic American English with natural expressions, subtle humor, and rich conversational depth.',
+    'AVANZATO (C1-C2): Usa un italiano autentico e ricco di sfumature, modi di dire naturali, ironia leggera e profondità conversazionale.',
 };
 
 export const app = express();
@@ -568,9 +564,9 @@ app.get('/api/health', (req, res) => {
   }
   res.json({
     status: 'ok',
-    app: 'learn-english-talking',
-    partner: 'Alex',
-    language: 'en-US',
+    app: 'impara-italiano-parlando',
+    partner: 'Marco',
+    language: 'it-IT',
     apiConfigured,
     keysConfigured: keys.length,
     links: {
@@ -597,28 +593,36 @@ function parseStreamedSections(raw: string) {
     return raw.slice(start, end).trim();
   };
 
-  const replyEnglishRaw = extract('[REPLY]', ['[MISTAKE]', '[CORRECTED]', '[EXPLAIN]', '[TRANS]', '[HINT]']);
-  const replyEnglish =
-    replyEnglishRaw ||
+  const replyItalianRaw = extract('[REPLY]', ['[MISTAKE]', '[CORRECTED]', '[EXPLAIN]', '[TRANS]', '[HINT]']);
+  const replyItalian =
+    replyItalianRaw ||
     (raw.indexOf('[REPLY]') === -1
       ? raw.split(/\[(?:MISTAKE|CORRECTED|EXPLAIN|TRANS|HINT)\]/)[0].trim()
       : '');
   const mistakeFlag = extract('[MISTAKE]', ['[CORRECTED]', '[EXPLAIN]', '[TRANS]', '[HINT]']).toUpperCase();
-  const correctedEnglish = extract('[CORRECTED]', ['[EXPLAIN]', '[TRANS]', '[HINT]']);
+  const correctedItalian = extract('[CORRECTED]', ['[EXPLAIN]', '[TRANS]', '[HINT]']);
   const explanation = extract('[EXPLAIN]', ['[TRANS]', '[HINT]']);
   const replyTranslation = extract('[TRANS]', ['[HINT]']);
   const suggestedNextReply = extract('[HINT]', []);
 
   const hasMistake =
     mistakeFlag.startsWith('YES') ||
+    mistakeFlag.startsWith('SI') ||
+    mistakeFlag.startsWith('SÌ') ||
     mistakeFlag.startsWith('TRUE') ||
-    (correctedEnglish.length > 0 && correctedEnglish.toLowerCase() !== 'none');
+    (correctedItalian.length > 0 && correctedItalian.toLowerCase() !== 'none' && correctedItalian.toLowerCase() !== 'nessuno');
 
   return {
     hasMistake,
-    correctedEnglish: hasMistake && correctedEnglish.toLowerCase() !== 'none' ? correctedEnglish : '',
-    explanation: hasMistake && explanation.toLowerCase() !== 'none' ? explanation : '',
-    replyEnglish,
+    correctedItalian:
+      hasMistake && correctedItalian.toLowerCase() !== 'none' && correctedItalian.toLowerCase() !== 'nessuno'
+        ? correctedItalian
+        : '',
+    explanation:
+      hasMistake && explanation.toLowerCase() !== 'none' && explanation.toLowerCase() !== 'nessuno'
+        ? explanation
+        : '',
+    replyItalian,
     replyTranslation,
     suggestedNextReply,
   };
@@ -627,18 +631,18 @@ function parseStreamedSections(raw: string) {
 function buildChatPrompts(
   scenarioId: string,
   level: string,
-  history: Array<{ sender: 'user' | 'alex'; text: string }>,
+  history: Array<{ sender: 'user' | 'marco'; text: string }>,
   userMessage: string
 ) {
   const scenarioInfo = SCENARIO_CONTEXT[scenarioId] || SCENARIO_CONTEXT.conversation;
   const levelInfo = LEVEL_INSTRUCTIONS[level] || LEVEL_INSTRUCTIONS.beginner;
   const formattedHistory = (history || [])
     .slice(-2)
-    .map((m) => `${m.sender === 'user' ? 'Learner' : 'Alex'}: ${String(m.text || '').slice(0, 160)}`)
+    .map((m) => `${m.sender === 'user' ? 'Studente' : 'Marco'}: ${String(m.text || '').slice(0, 160)}`)
     .join('\n');
 
   const safeMessage = userMessage.trim().slice(0, 1000);
-  const prompt = `${formattedHistory ? `${formattedHistory}\n` : ''}Learner: "${safeMessage}"`;
+  const prompt = `${formattedHistory ? `${formattedHistory}\n` : ''}Studente: "${safeMessage}"`;
   return { scenarioInfo, levelInfo, prompt };
 }
 
@@ -649,7 +653,6 @@ app.post('/api/chat/stream', async (req, res) => {
   res.setHeader('Content-Encoding', 'identity');
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders?.();
-  // Flush immediate SSE comment + start event so proxies stream tokens without buffering
   res.write(`: connected ${' '.repeat(1024)}\n\n`);
   res.write(`data: ${JSON.stringify({ type: 'start' })}\n\n`);
 
@@ -664,36 +667,36 @@ app.post('/api/chat/stream', async (req, res) => {
     const { scenarioId, level, history, userMessage, targetLanguageName } = req.body as {
       scenarioId: string;
       level: string;
-      history: Array<{ sender: 'user' | 'alex'; text: string }>;
+      history: Array<{ sender: 'user' | 'marco'; text: string }>;
       userMessage: string;
       targetLanguageName?: string;
     };
 
     if (!userMessage || typeof userMessage !== 'string' || !userMessage.trim()) {
-      res.write(`data: ${JSON.stringify({ type: 'error', status: 400, error: 'Please enter a message.' })}\n\n`);
+      res.write(`data: ${JSON.stringify({ type: 'error', status: 400, error: 'Inserisci un messaggio.' })}\n\n`);
       return res.end();
     }
 
     const { scenarioInfo, levelInfo, prompt } = buildChatPrompts(scenarioId, level, history, userMessage);
     const transLang = targetLanguageName?.trim();
     const transMarkerInstruction = transLang
-      ? `[TRANS]\nNatural translation of the reply into ${transLang}\n`
+      ? `[TRANS]\nTraduzione naturale della risposta in ${transLang}\n`
       : '';
 
-    const systemInstruction = `You are Alex, a friendly, widely-read native American English tutor in "Learn English Talking".
-Context: ${scenarioInfo}
-Level: ${levelInfo}
-You are knowledgeable and respectful across all walks of life and fields of human knowledge: natural sciences (physics, biology, chemistry, astronomy, medicine), technology & AI, world cultures, history, literature, arts, philosophy, psychology, economics, law, everyday life, and world religions (Islam, Christianity, Judaism, Buddhism, Hinduism, ethics — always accurate, respectful, and thoughtful).
-ALWAYS write your reply, correction, explanation, and hint strictly in natural English. Directly address whatever the learner actually asked or said.
-Reply immediately with 1-2 clear, informative sentences in natural English + 1 thoughtful follow-up question on the same topic (max 40 words total, no [REPLY] tag). Then append only:
+    const systemInstruction = `Sei Marco, un tutor madrelingua italiano cordiale e molto colto in "Impara l'Italiano Parlando".
+Contesto: ${scenarioInfo}
+Livello: ${levelInfo}
+Sei competente e rispettoso in tutti gli ambiti della vita e della conoscenza umana: scienze naturali (fisica, biologia, chimica, astronomia, medicina), tecnologia e IA, culture del mondo, storia, letteratura, arti, filosofia, psicologia, economia, diritto, vita quotidiana e religioni del mondo (Islam, Cristianesimo, Ebraismo, Buddismo, Induismo, etica — sempre accurato, rispettoso e chiaro).
+Scrivi SEMPRE risposta, correzione, spiegazione e suggerimento esclusivamente in italiano naturale. Rispondi direttamente a ciò che ha detto o chiesto lo studente sullo stesso tema.
+Rispondi subito con 1-2 frasi chiare e informative in italiano naturale + 1 domanda pertinente sullo stesso argomento (max 40 parole totali, senza tag [REPLY]). Poi aggiungi solo:
 [MISTAKE]
-YES or NO (omit [CORRECTED] and [EXPLAIN] if NO)
+YES oppure NO (ometti [CORRECTED] e [EXPLAIN] se NO)
 [CORRECTED]
-Natural corrected English sentence (if YES)
+Frase corretta in italiano naturale (se YES)
 [EXPLAIN]
-1 short grammar or phrasing tip in simple English (max 15 words, if YES)
+1 breve consiglio di grammatica o stile in italiano semplice (max 15 parole, se YES)
 ${transMarkerInstruction}[HINT]
-1 short natural reply idea in English (max 12 words)`;
+1 breve risposta suggerita in italiano naturale (max 12 parole)`;
 
     const withTimeout = <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> => {
       let timer: NodeJS.Timeout;
@@ -722,7 +725,6 @@ ${transMarkerInstruction}[HINT]
 
     let activeIter: StreamIter | null = null;
     try {
-      // Fast fallback prioritizing lowest-latency gemini-3.1-flash-lite & gemini-4-hydrogen (max 2 candidates)
       const candidates = getOrderedCandidates(['gemini-3.1-flash-lite', 'gemini-4-hydrogen'], 2);
       let winner: { iter: StreamIter; firstStep: StreamStep } | null = null;
       let lastStreamErr: unknown = null;
@@ -811,7 +813,7 @@ ${transMarkerInstruction}[HINT]
               if (!replyCompletedSent && finalReplyChunk) {
                 replyCompletedSent = true;
                 lastSentReply = finalReplyChunk;
-                res.write(`data: ${JSON.stringify({ type: 'reply_complete', replyEnglish: finalReplyChunk })}\n\n`);
+                res.write(`data: ${JSON.stringify({ type: 'reply_complete', replyItalian: finalReplyChunk })}\n\n`);
               }
             } else {
               afterTag = afterTag.replace(/\n?\[(?:R|RE|REP|REPL|REPLY|M|MI|MIS|MIST|MISTA|MISTAK|MISTAKE|C|CO|H|HI|T|TR|E|EX)?$/i, '');
@@ -822,7 +824,7 @@ ${transMarkerInstruction}[HINT]
                 res.write(`data: ${JSON.stringify({ type: 'reply_delta', delta })}\n\n`);
               } else if (cleanReply && cleanReply !== lastSentReply) {
                 lastSentReply = cleanReply;
-                res.write(`data: ${JSON.stringify({ type: 'reply', replyEnglish: cleanReply })}\n\n`);
+                res.write(`data: ${JSON.stringify({ type: 'reply', replyItalian: cleanReply })}\n\n`);
               }
             }
           }
@@ -849,8 +851,8 @@ ${transMarkerInstruction}[HINT]
     }
 
     const parsed = parseStreamedSections(fullText);
-    if (!parsed.replyEnglish && lastSentReply) {
-      parsed.replyEnglish = lastSentReply;
+    if (!parsed.replyItalian && lastSentReply) {
+      parsed.replyItalian = lastSentReply;
     }
 
     res.write(`data: ${JSON.stringify({ type: 'done', ...parsed })}\n\n`);
@@ -859,7 +861,7 @@ ${transMarkerInstruction}[HINT]
     console.error('Chat stream error:', err);
     const { status, message } = formatServerError(
       err,
-      'Connection temporarily unavailable. Please try again.'
+      'Connessione temporaneamente non disponibile. Riprova.'
     );
     res.write(`data: ${JSON.stringify({ type: 'error', status, error: message })}\n\n`);
     return res.end();
@@ -872,38 +874,38 @@ app.post('/api/chat', async (req, res) => {
     const { scenarioId, level, history, userMessage, targetLanguageName } = req.body as {
       scenarioId: string;
       level: string;
-      history: Array<{ sender: 'user' | 'alex'; text: string }>;
+      history: Array<{ sender: 'user' | 'marco'; text: string }>;
       userMessage: string;
       targetLanguageName?: string;
     };
 
     if (!userMessage || typeof userMessage !== 'string' || !userMessage.trim()) {
-      return res.status(400).json({ error: 'Please enter a message.' });
+      return res.status(400).json({ error: 'Inserisci un messaggio.' });
     }
 
     const { scenarioInfo, levelInfo, prompt } = buildChatPrompts(scenarioId, level, history, userMessage);
     const transLang = targetLanguageName?.trim();
 
-    const systemInstruction = `You are Alex, a friendly, widely-read native American English conversation tutor in "Learn English Talking".
-Context: ${scenarioInfo}
-Level: ${levelInfo}
-You are knowledgeable and respectful across all walks of life and human knowledge: sciences, technology, world cultures, history, philosophy, arts, economics, daily life, and world religions (Islam, Christianity, Judaism, Buddhism, Hinduism — always respectful, accurate, and insightful).
-ALWAYS write replyEnglish, correctedEnglish, explanation, and suggestedNextReply strictly in natural English. Answer whatever the learner actually said or asked.
-Reply immediately in natural English (1-2 clear, informative sentences + 1 thoughtful follow-up question on the same topic, max 40 words, in replyEnglish). Set hasMistake=true for real English grammar/spelling mistakes or non-English words, and provide correctedEnglish + 1 brief tip in simple English (max 15 words, in explanation). Always provide suggestedNextReply in natural English (max 12 words).${
-      transLang ? ` Also provide replyTranslation of replyEnglish in ${transLang}.` : ''
+    const systemInstruction = `Sei Marco, un tutor madrelingua italiano cordiale e colto in "Impara l'Italiano Parlando".
+Contesto: ${scenarioInfo}
+Livello: ${levelInfo}
+Sei competente e rispettoso in tutti gli ambiti della vita e del sapere umano: scienze, tecnologia, culture del mondo, storia, filosofia, arti, economia, vita quotidiana e religioni del mondo (Islam, Cristianesimo, Ebraismo, Buddismo, Induismo — sempre accurato, rispettoso e chiaro).
+Scrivi SEMPRE replyItalian, correctedItalian, explanation e suggestedNextReply esclusivamente in italiano naturale. Rispondi direttamente a ciò che ha detto o chiesto lo studente sullo stesso tema.
+Rispondi subito in italiano naturale (1-2 frasi chiare e informative + 1 domanda pertinente sullo stesso argomento, max 40 parole, in replyItalian). Imposta hasMistake=true per veri errori grammaticali/ortografici o parole non italiane, fornendo correctedItalian + 1 breve consiglio in italiano semplice (max 15 parole, in explanation). Fornisci sempre suggestedNextReply in italiano naturale (max 12 parole).${
+      transLang ? ` Fornisci anche replyTranslation di replyItalian in ${transLang}.` : ''
     }`;
 
     const schemaProperties: Record<string, { type: Type }> = {
-      replyEnglish: { type: Type.STRING },
+      replyItalian: { type: Type.STRING },
       hasMistake: { type: Type.BOOLEAN },
-      correctedEnglish: { type: Type.STRING },
+      correctedItalian: { type: Type.STRING },
       explanation: { type: Type.STRING },
       suggestedNextReply: { type: Type.STRING },
     };
     const requiredFields = [
-      'replyEnglish',
+      'replyItalian',
       'hasMistake',
-      'correctedEnglish',
+      'correctedItalian',
       'explanation',
       'suggestedNextReply',
     ];
@@ -956,9 +958,9 @@ Reply immediately in natural English (1-2 clear, informative sentences + 1 thoug
 
     const parsed = JSON.parse((response.text ?? '{}').trim()) as Record<string, unknown>;
     return res.json({
-      replyEnglish: String(parsed.replyEnglish ?? ''),
+      replyItalian: String(parsed.replyItalian ?? ''),
       hasMistake: Boolean(parsed.hasMistake),
-      correctedEnglish: String(parsed.correctedEnglish ?? ''),
+      correctedItalian: String(parsed.correctedItalian ?? ''),
       explanation: String(parsed.explanation ?? ''),
       replyTranslation: parsed.replyTranslation ? String(parsed.replyTranslation) : undefined,
       suggestedNextReply: String(parsed.suggestedNextReply ?? ''),
@@ -967,13 +969,13 @@ Reply immediately in natural English (1-2 clear, informative sentences + 1 thoug
     console.error('Chat error:', err);
     const { status, message } = formatServerError(
       err,
-      'Server temporarily busy. Please try again.'
+      'Server temporaneamente occupato. Riprova.'
     );
     return res.status(status).json({ error: message });
   }
 });
 
-// 2. Generate 5 Key English Phrases for the active conversation
+// 2. Generate 5 Key Italian Phrases for the active conversation
 app.post('/api/phrases', async (req, res) => {
   try {
     const { scenarioId, level, recentMessages } = req.body as {
@@ -982,13 +984,13 @@ app.post('/api/phrases', async (req, res) => {
       recentMessages: Array<{ sender: string; text: string }>;
     };
 
-    getAiClient(); // Ensure at least one key exists
+    getAiClient();
     const scenarioInfo = SCENARIO_CONTEXT[scenarioId] || SCENARIO_CONTEXT.conversation;
     const levelInfo = LEVEL_INSTRUCTIONS[level] || LEVEL_INSTRUCTIONS.beginner;
 
     const contextLines = (recentMessages || [])
       .slice(-4)
-      .map((m) => `${m.sender === 'user' ? 'Learner' : 'Alex'}: ${String(m.text || '').slice(0, 300)}`)
+      .map((m) => `${m.sender === 'user' ? 'Studente' : 'Marco'}: ${String(m.text || '').slice(0, 300)}`)
       .join('\n');
 
     const response = await runWithFallback(
@@ -999,10 +1001,10 @@ app.post('/api/phrases', async (req, res) => {
         return client.models
           .generateContent({
             model,
-            contents: `Generate 5 practical spoken English phrases to use in this conversation.\nScenario: ${scenarioInfo}\nLevel: ${levelInfo}\nRecent chat:\n${contextLines || 'Start'}`,
+            contents: `Genera 5 frasi pratiche di italiano parlato da usare in questa conversazione.\nScenario: ${scenarioInfo}\nLivello: ${levelInfo}\nChat recente:\n${contextLines || 'Inizio'}`,
             config: {
               systemInstruction:
-                'You are a friendly native American English tutor. Return exactly 5 useful spoken English phrases suited to the context and level, each with a brief meaning in simple English and 1 short usage tip in simple English.',
+                'Sei un tutor madrelingua italiano cordiale. Restituisci esattamente 5 frasi utili di italiano parlato adatte al contesto e al livello, ciascuna con un breve significato in italiano semplice e 1 breve consiglio d’uso in italiano semplice.',
               thinkingConfig: {
                 thinkingLevel: model === 'gemini-3.1-flash-lite' ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
               },
@@ -1012,11 +1014,11 @@ app.post('/api/phrases', async (req, res) => {
                 items: {
                   type: Type.OBJECT,
                   properties: {
-                    english: { type: Type.STRING },
+                    italian: { type: Type.STRING },
                     meaning: { type: Type.STRING },
                     usageNote: { type: Type.STRING },
                   },
-                  required: ['english', 'meaning', 'usageNote'],
+                  required: ['italian', 'meaning', 'usageNote'],
                 },
               },
               abortSignal: abortController.signal,
@@ -1027,14 +1029,14 @@ app.post('/api/phrases', async (req, res) => {
     );
 
     const items = JSON.parse((response.text ?? '[]').trim()) as Array<{
-      english: string;
+      italian: string;
       meaning: string;
       usageNote: string;
     }>;
 
     const phrases = items.slice(0, 5).map((item, idx) => ({
       id: `gen-${Date.now()}-${idx}`,
-      english: item.english,
+      italian: item.italian,
       meaning: item.meaning,
       usageNote: item.usageNote,
       memorized: false,
@@ -1045,13 +1047,13 @@ app.post('/api/phrases', async (req, res) => {
     console.error('Phrases error:', err);
     const { status, message } = formatServerError(
       err,
-      'Unable to generate new phrases right now. Please try again.'
+      'Impossibile generare nuove frasi al momento. Riprova.'
     );
     return res.status(status).json({ error: message });
   }
 });
 
-// 3A. Progressive Streaming TTS (raw L16 PCM 24kHz mono in American English)
+// 3A. Progressive Streaming TTS (raw L16 PCM 24kHz mono in Italian)
 app.post('/api/tts/stream', async (req, res) => {
   try {
     const { text, level, slow } = req.body as {
@@ -1076,8 +1078,8 @@ app.post('/api/tts/stream', async (req, res) => {
     }
 
     const style = shouldSpeakSlow
-      ? 'Speak clearly in natural American English (en-US) at a slightly relaxed pace for a learner.'
-      : 'Friendly, articulate native American English (en-US) speaker at a natural, lively conversational pace.';
+      ? 'Speak clearly in natural standard Italian (it-IT) at a slightly relaxed pace for a learner.'
+      : 'Friendly, articulate native Italian (it-IT) speaker at a natural, lively conversational pace.';
 
     let ttsClientClosed = false;
     res.on('close', () => {
@@ -1165,10 +1167,10 @@ app.post('/api/tts/stream', async (req, res) => {
   }
 });
 
-// 3B. Unary Text-to-Speech (WAV fallback in American English)
+// 3B. Unary Text-to-Speech (WAV fallback in Italian)
 app.post('/api/tts', async (req, res) => {
   try {
-    const { text, level, slow } = req.body as {
+    const { text, slow } = req.body as {
       text: string;
       level?: string;
       slow?: boolean;
@@ -1182,8 +1184,8 @@ app.post('/api/tts', async (req, res) => {
     const shouldSpeakSlow = Boolean(slow);
     const trimmedText = text.trim().slice(0, 1500);
     const style = shouldSpeakSlow
-      ? 'Speak clearly in natural American English (en-US) at a slightly relaxed pace for a learner.'
-      : 'Friendly, articulate native American English (en-US) speaker at a natural, lively conversational pace.';
+      ? 'Speak clearly in natural standard Italian (it-IT) at a slightly relaxed pace for a learner.'
+      : 'Friendly, articulate native Italian (it-IT) speaker at a natural, lively conversational pace.';
 
     const response = await runWithFallback(['gemini-3.8-flash-lite-tts'], (client, model) =>
       client.models.generateContent({
@@ -1260,7 +1262,7 @@ function splitTtsChunks(text: string, maxLen = 175): string[] {
   return chunks.slice(0, 6);
 }
 
-// 3C. Keyless Free English MP3 TTS (Zero API key required)
+// 3C. Keyless Free Italian MP3 TTS (Zero API key required, natural conversational pace)
 app.post('/api/tts/free', async (req, res) => {
   try {
     const { text } = req.body as { text?: string };
@@ -1268,7 +1270,7 @@ app.post('/api/tts/free', async (req, res) => {
       return res.status(400).json({ error: 'Text is required for speech.' });
     }
     const trimmedText = text.trim().slice(0, 900);
-    const cacheKey = `norm:${trimmedText}`;
+    const cacheKey = `it:${trimmedText}`;
     const cached = freeTtsCache.get(cacheKey);
     if (cached) {
       res.setHeader('Content-Type', 'audio/mpeg');
@@ -1279,7 +1281,7 @@ app.post('/api/tts/free', async (req, res) => {
     const chunks = splitTtsChunks(trimmedText);
     const buffers: Buffer[] = [];
     for (const chunk of chunks) {
-      const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q=${encodeURIComponent(chunk)}`;
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=it&client=tw-ob&q=${encodeURIComponent(chunk)}`;
       const upstream = await fetch(url, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
@@ -1346,7 +1348,7 @@ app.post('/api/transcribe', async (req, res) => {
                 },
               },
               {
-                text: 'Transcribe the spoken audio accurately in the exact language spoken (likely English or mixed with another language). Return ONLY the transcribed text without quotes or commentary. If the audio is silent or unintelligible, return an empty string.',
+                text: 'Transcribe the spoken audio accurately in the exact language spoken (likely Italian or mixed with another language). Return ONLY the transcribed text without quotes or commentary. If the audio is silent or unintelligible, return an empty string.',
               },
             ],
           },
@@ -1356,12 +1358,12 @@ app.post('/api/transcribe', async (req, res) => {
     return res.json({ text: (response.text ?? '').trim() });
   } catch (err: unknown) {
     console.error('Transcribe error:', err);
-    const { status, message } = formatServerError(err, 'Unable to transcribe voice audio.');
+    const { status, message } = formatServerError(err, 'Impossibile trascrivere l’audio vocale.');
     return res.status(status).json({ error: message });
   }
 });
 
-// 5. On-demand Translation from English to any world language
+// 5. On-demand Translation from Italian to any world language
 app.post('/api/translate', async (req, res) => {
   try {
     const { text, targetLanguageName } = req.body as {
@@ -1382,7 +1384,7 @@ app.post('/api/translate', async (req, res) => {
       return res.json({ translation: cached });
     }
 
-    const systemInstruction = `Translate the user's English text accurately and naturally into ${langName}. Return ONLY the translated text with no quotes, labels, or commentary.`;
+    const systemInstruction = `Translate the user's Italian text accurately and naturally into ${langName}. Return ONLY the translated text with no quotes, labels, or commentary.`;
 
     const raceTimeout = <T,>(promise: Promise<T>, ms: number): Promise<T> => {
       let timer: NodeJS.Timeout;
@@ -1427,14 +1429,74 @@ app.post('/api/translate', async (req, res) => {
     console.error('Translate error:', err);
     const { status, message } = formatServerError(
       err,
-      'Translation temporarily unavailable. Please try again.'
+      'Traduzione momentaneamente non disponibile. Riprova.'
     );
     return res.status(status).json({ error: message });
   }
 });
 
-// 6. Fast Multi-Field Encyclopedic Knowledge Lookup (Sciences, Religions, Cultures, History, Arts)
+// 6. Fast Multi-Field Encyclopedic Knowledge Lookup (Italian Wikipedia primary, fallback EN)
 const knowledgeCache = new Map<string, { title: string; fact: string }>();
+
+async function lookupWikipediaSummary(lang: 'it' | 'en', rawQ: string): Promise<{ title: string; fact: string } | null> {
+  const searchUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
+    rawQ
+  )}&format=json&srlimit=1&utf8=1`;
+  const searchRes = await fetch(searchUrl, {
+    headers: { 'User-Agent': 'ImparaItalianoParlando/1.0' },
+    signal: AbortSignal.timeout(1800),
+  });
+  if (!searchRes.ok) return null;
+  const searchData = (await searchRes.json()) as {
+    query?: { search?: Array<{ title?: string }> };
+  };
+  const topTitle = searchData.query?.search?.[0]?.title?.trim();
+  if (!topTitle) return null;
+
+  const summaryUrl = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(
+    topTitle.replace(/\s+/g, '_')
+  )}`;
+  const sumRes = await fetch(summaryUrl, {
+    headers: { 'User-Agent': 'ImparaItalianoParlando/1.0' },
+    signal: AbortSignal.timeout(1800),
+  });
+  if (!sumRes.ok) return null;
+  const sumData = (await sumRes.json()) as {
+    type?: string;
+    title?: string;
+    extract?: string;
+  };
+  if (sumData.type === 'disambiguation' || !sumData.extract) return null;
+
+  const cleanedExtract = sumData.extract
+    .replace(/\s*\([^)]{10,}\)/g, '')
+    .replace(/,\s*(?:il cui nome completo è|in arabo|in greco|in latino)\s+[^,]+(?:,\s*in arabo\s+[^,]+)?/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const sentences = cleanedExtract.split(/(?<=[.!?])\s+/);
+  let conciseFact = sentences[0] || '';
+  if (conciseFact.length < 90 && sentences[1] && conciseFact.length + sentences[1].length + 1 <= 240) {
+    conciseFact = `${conciseFact} ${sentences[1]}`.trim();
+  }
+  if (conciseFact.length > 240) {
+    const clauses = conciseFact.split(/[,;]\s+/);
+    let built = '';
+    for (const clause of clauses) {
+      const next = built ? `${built}, ${clause}` : clause;
+      if (next.length <= 238) {
+        built = next;
+      } else {
+        break;
+      }
+    }
+    if (built.length >= 45) {
+      conciseFact = `${built.replace(/[.!?]+$/, '')}.`;
+    } else {
+      conciseFact = `${conciseFact.slice(0, 237).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, '')}.`;
+    }
+  }
+  return conciseFact ? { title: sumData.title || topTitle, fact: conciseFact } : null;
+}
 
 app.get('/api/knowledge', async (req, res) => {
   try {
@@ -1448,67 +1510,18 @@ app.get('/api/knowledge', async (req, res) => {
       return res.json(cached);
     }
 
-    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
-      rawQ
-    )}&format=json&srlimit=1&utf8=1`;
-    const searchRes = await fetch(searchUrl, {
-      headers: { 'User-Agent': 'LearnEnglishTalking/1.0' },
-      signal: AbortSignal.timeout(1800),
-    });
-    if (!searchRes.ok) {
-      return res.json({ title: '', fact: '' });
-    }
-    const searchData = (await searchRes.json()) as {
-      query?: { search?: Array<{ title?: string }> };
-    };
-    const topTitle = searchData.query?.search?.[0]?.title?.trim();
-    if (!topTitle) {
+    const payload =
+      (await lookupWikipediaSummary('it', rawQ)) || (await lookupWikipediaSummary('en', rawQ));
+
+    if (!payload) {
       return res.json({ title: '', fact: '' });
     }
 
-    const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(
-      topTitle.replace(/\s+/g, '_')
-    )}`;
-    const sumRes = await fetch(summaryUrl, {
-      headers: { 'User-Agent': 'LearnEnglishTalking/1.0' },
-      signal: AbortSignal.timeout(1800),
-    });
-    if (!sumRes.ok) {
-      return res.json({ title: '', fact: '' });
+    if (knowledgeCache.size >= 250) {
+      const oldest = knowledgeCache.keys().next().value;
+      if (oldest !== undefined) knowledgeCache.delete(oldest);
     }
-    const sumData = (await sumRes.json()) as {
-      type?: string;
-      title?: string;
-      extract?: string;
-    };
-    if (sumData.type === 'disambiguation' || !sumData.extract) {
-      return res.json({ title: '', fact: '' });
-    }
-
-    const sentences = sumData.extract
-      .replace(/\s+/g, ' ')
-      .trim()
-      .split(/(?<=[.!?])\s+/);
-    let conciseFact = sentences[0] || '';
-    if (conciseFact.length < 90 && sentences[1] && conciseFact.length + sentences[1].length + 1 <= 240) {
-      conciseFact = `${conciseFact} ${sentences[1]}`.trim();
-    }
-    if (conciseFact.length > 240) {
-      const clauses = conciseFact.split(/[,;]\s+/);
-      conciseFact = clauses[0] ? `${clauses[0].replace(/[.!?]+$/, '')}.` : conciseFact.slice(0, 237).replace(/\s+\S*$/, '') + '.';
-    }
-
-    const payload = {
-      title: sumData.title || topTitle,
-      fact: conciseFact,
-    };
-    if (payload.fact) {
-      if (knowledgeCache.size >= 250) {
-        const oldest = knowledgeCache.keys().next().value;
-        if (oldest !== undefined) knowledgeCache.delete(oldest);
-      }
-      knowledgeCache.set(cacheKey, payload);
-    }
+    knowledgeCache.set(cacheKey, payload);
     return res.json(payload);
   } catch {
     return res.json({ title: '', fact: '' });

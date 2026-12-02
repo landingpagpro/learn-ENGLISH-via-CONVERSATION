@@ -115,11 +115,11 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           ).webkitSpeechRecognition
         : undefined;
 
-    // Prefer built-in browser Web Speech API (free, zero API keys, instant English STT)
+    // Prefer built-in browser Web Speech API (free, zero API keys, instant Italian STT)
     if (SpeechRecCtor) {
       try {
         const rec = new SpeechRecCtor();
-        rec.lang = 'en-US';
+        rec.lang = 'it-IT';
         rec.interimResults = true;
         rec.continuous = false;
         rec.maxAlternatives = 1;
@@ -151,11 +151,11 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           setIsRecording(false);
           setRecordingSeconds(0);
           if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-            setMicError('Allow microphone access in your browser to speak.');
+            setMicError('Consenti l’accesso al microfono nel browser per parlare.');
           } else if (event.error === 'no-speech') {
-            setMicError('No voice detected. Move closer to the microphone and try again.');
+            setMicError('Nessuna voce rilevata. Avvicinati al microfono e riprova.');
           } else if (event.error !== 'aborted') {
-            setMicError('Speech recognition failed. Try again or type your message.');
+            setMicError('Riconoscimento vocale non riuscito. Riprova o scrivi il messaggio.');
           }
         };
 
@@ -192,7 +192,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
     }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setMicError('Microphone recording is not supported in this browser.');
+      setMicError('La registrazione vocale non è supportata su questo browser.');
       return;
     }
 
@@ -227,7 +227,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
       }, 1000);
     } catch {
       cleanupStream();
-      setMicError('Allow microphone access in your browser to speak.');
+      setMicError('Consenti l’accesso al microfono nel browser per parlare.');
     }
   };
 
@@ -283,7 +283,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
       setRecordingSeconds(0);
 
       if (blob.size < 400) {
-        setMicError('Audio too short. Try speaking closer to your microphone.');
+        setMicError('Audio troppo breve. Prova a parlare più vicino al microfono.');
         return;
       }
 
@@ -309,12 +309,12 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
 
         const data = (await response.json()) as { text?: string; error?: string };
         if (!response.ok) {
-          throw new Error(data.error || 'Transcription failed');
+          throw new Error(data.error || 'Trascrizione non riuscita');
         }
 
         const transcript = (data.text || '').trim();
         if (!transcript) {
-          setMicError('No speech detected. Move closer to the microphone and try again.');
+          setMicError('Nessuna voce rilevata. Avvicinati al microfono e riprova.');
         } else {
           const prefix = inputTextRef.current.trim();
           const messageToSend = prefix ? `${prefix} ${transcript}` : transcript;
@@ -323,7 +323,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           onSendMessage(messageToSend);
         }
       } catch {
-        setMicError('Could not transcribe audio. Please try again.');
+        setMicError('Impossibile trascrivere l’audio. Riprova.');
       } finally {
         setIsTranscribing(false);
       }
@@ -342,15 +342,15 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
   };
 
   return (
-    <div className="bg-white/95 backdrop-blur-md border-t border-[#D5DFEC] px-2.5 sm:px-4 py-2 pb-safe shrink-0">
+    <div className="bg-white/95 backdrop-blur-md border-t border-[#D6E2DC] px-2.5 sm:px-4 py-2 pb-safe shrink-0">
       {/* Inline Hint Drawer */}
       {showHint && suggestedHint && (
-        <div className="mb-2 bg-[#F6F8FC] border border-[#1B4D8E]/20 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-[0_1px_2px_rgba(15,27,45,0.05)]">
+        <div className="mb-2 bg-[#F5F8F6] border border-[#0F5E4B]/20 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-[0_1px_2px_rgba(20,34,28,0.05)]">
           <div className="min-w-0">
-            <span className="text-[11px] font-semibold text-[#1B4D8E] block">
-              Suggested reply:
+            <span className="text-[11px] font-semibold text-[#0F5E4B] block">
+              Suggerimento di risposta:
             </span>
-            <p className="text-sm text-[#0F1B2D] leading-snug break-words">
+            <p className="text-sm text-[#14221C] leading-snug break-words">
               {suggestedHint}
             </p>
           </div>
@@ -361,9 +361,9 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
               setShowHint(false);
               inputRef.current?.focus();
             }}
-            className="px-3 py-1.5 rounded-xl bg-[#EBF2FC] text-[#1B4D8E] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer hover:bg-[#D8E7FA]"
+            className="px-3 py-1.5 rounded-xl bg-[#EAF5F1] text-[#0F5E4B] text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer hover:bg-[#D8EDE5]"
           >
-            Use
+            Usa
           </button>
         </div>
       )}
@@ -377,18 +377,18 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
             onClick={() => setMicError(null)}
             className="text-rose-700 font-semibold px-2 py-0.5 cursor-pointer"
           >
-            Dismiss
+            Chiudi
           </button>
         </div>
       )}
 
       {/* Active Voice Recording Bar vs Standard Composer */}
       {isRecording ? (
-        <div className="flex items-center justify-between gap-2 bg-[#F6F8FC] rounded-2xl px-3 py-1.5 min-h-[48px] border border-rose-300">
+        <div className="flex items-center justify-between gap-2 bg-[#F5F8F6] rounded-2xl px-3 py-1.5 min-h-[48px] border border-rose-300">
           <button
             type="button"
             onClick={cancelRecording}
-            aria-label="Cancel recording"
+            aria-label="Annulla registrazione"
             className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
           >
             <Trash2 className="w-5 h-5" />
@@ -396,21 +396,21 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
 
           <div className="flex items-center gap-2 flex-1 justify-center">
             <Mic className="w-4 h-4 text-rose-600 shrink-0" />
-            <span className="text-sm font-semibold text-[#0F1B2D] tabular-nums">
+            <span className="text-sm font-semibold text-[#14221C] tabular-nums">
               {formatTimer(recordingSeconds)}
             </span>
-            <span className="text-xs text-[#4E607A] whitespace-nowrap">
-              Speak in English
+            <span className="text-xs text-[#475D54] whitespace-nowrap">
+              Parla in italiano
             </span>
           </div>
 
           <button
             type="button"
             onClick={finishAndTranscribe}
-            className="min-h-[44px] px-4 rounded-xl bg-[#1B4D8E] text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-[#143B6E] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] px-4 rounded-xl bg-[#0F5E4B] text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-[#0B4739] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>Send</span>
+            <span>Invia</span>
           </button>
         </div>
       ) : (
@@ -419,12 +419,12 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
             <button
               type="button"
               onClick={() => setShowHint((v) => !v)}
-              title="Suggested reply"
-              aria-label="Suggested reply"
+              title="Suggerimento di risposta"
+              aria-label="Suggerimento di risposta"
               className={`min-w-[44px] min-h-[44px] rounded-2xl flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
                 showHint
-                  ? 'bg-[#EBF2FC] text-[#1B4D8E]'
-                  : 'text-[#4E607A] hover:bg-[#EDF2F8]'
+                  ? 'bg-[#EAF5F1] text-[#0F5E4B]'
+                  : 'text-[#475D54] hover:bg-[#EBF2EE]'
               }`}
             >
               <Lightbulb className="w-5 h-5" />
@@ -439,8 +439,8 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               disabled={isTranscribing}
-              placeholder={isTranscribing ? 'Sending audio' : 'Write in English'}
-              className="w-full min-h-[44px] bg-[#F6F8FC] rounded-2xl px-4 py-2.5 text-[15px] text-[#0F1B2D] placeholder:text-[#647690] border border-[#D5DFEC] focus:outline-none focus:border-[#1B4D8E] focus:bg-white transition-colors"
+              placeholder={isTranscribing ? 'Invio audio in corso' : 'Scrivi in italiano'}
+              className="w-full min-h-[44px] bg-[#F5F8F6] rounded-2xl px-4 py-2.5 text-[15px] text-[#14221C] placeholder:text-[#61786E] border border-[#D6E2DC] focus:outline-none focus:border-[#0F5E4B] focus:bg-white transition-colors"
             />
           </div>
 
@@ -449,9 +449,9 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
             type="button"
             onClick={startRecording}
             disabled={disabled || isTranscribing}
-            title="Speak using microphone"
-            aria-label="Speak using microphone"
-            className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#F6F8FC] border border-[#D5DFEC] text-[#1B4D8E] hover:bg-[#EBF2FC] active:scale-[0.96] disabled:opacity-50 flex items-center justify-center transition-all shrink-0 cursor-pointer"
+            title="Parla con il microfono"
+            aria-label="Parla con il microfono"
+            className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#F5F8F6] border border-[#D6E2DC] text-[#0F5E4B] hover:bg-[#EAF5F1] active:scale-[0.96] disabled:opacity-50 flex items-center justify-center transition-all shrink-0 cursor-pointer"
           >
             <Mic className="w-5 h-5" />
           </button>
@@ -460,9 +460,9 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           <button
             type="submit"
             disabled={!inputText.trim() || disabled || isTranscribing}
-            title="Send"
-            aria-label="Send message"
-            className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#1B4D8E] text-white hover:bg-[#143B6E] active:scale-[0.96] disabled:bg-[#C7D3E3] disabled:cursor-not-allowed flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-[0_1px_2px_rgba(27,77,142,0.2)]"
+            title="Invia"
+            aria-label="Invia messaggio"
+            className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#0F5E4B] text-white hover:bg-[#0B4739] active:scale-[0.96] disabled:bg-[#C7D6CF] disabled:cursor-not-allowed flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-[0_1px_2px_rgba(15,94,75,0.2)]"
           >
             <Send className="w-5 h-5" />
           </button>

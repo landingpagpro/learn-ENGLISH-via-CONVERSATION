@@ -21,18 +21,18 @@ import {
   ScenarioId,
 } from './types';
 
-const PHRASES_KEY = 'le_en_talking_phrases_v1';
-const AUTOSPEAK_KEY = 'le_en_talking_autospeak_v1';
-const TRANSLANG_KEY = 'le_en_talking_trans_lang_v1';
-const SAVED_LINKS_KEY = 'le_en_talking_saved_links_v1';
+const PHRASES_KEY = 'le_it_terracotta_phrases_v1';
+const AUTOSPEAK_KEY = 'le_it_terracotta_autospeak_v1';
+const TRANSLANG_KEY = 'le_it_terracotta_trans_lang_v1';
+const SAVED_LINKS_KEY = 'le_it_terracotta_saved_links_v1';
 const MAX_MESSAGES_PER_THREAD = 30;
 
 const SHORT_SCENARIOS: Record<ScenarioId, string> = {
-  conversation: 'Topics',
-  airport: 'Airport',
-  work: 'Work',
-  doctor: 'Doctor',
-  meeting: 'People',
+  conversation: 'Temi',
+  airport: 'Aeroporto',
+  work: 'Lavoro',
+  doctor: 'Medico',
+  meeting: 'Amicizie',
 };
 
 function persistActiveHostLinks(serverLinks?: { freeUrl?: string | null; domainUrl?: string | null }) {
@@ -71,10 +71,9 @@ function persistActiveHostLinks(serverLinks?: { freeUrl?: string | null; domainU
 
 function formatTimeNow(): string {
   const now = new Date();
-  return now.toLocaleTimeString('en-US', {
+  return now.toLocaleTimeString('it-IT', {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: true,
   });
 }
 
@@ -87,9 +86,9 @@ function createEmptyThread(scenarioId: ScenarioId, level: ProficiencyLevel): Con
 }
 
 interface ChatPayload {
-  replyEnglish?: string;
+  replyItalian?: string;
   hasMistake?: boolean;
-  correctedEnglish?: string;
+  correctedItalian?: string;
   explanation?: string;
   replyTranslation?: string;
   suggestedNextReply?: string;
@@ -136,6 +135,10 @@ export default function App() {
         'le_it_parlando_mode_v5',
         'le_it_parlando_trans_lang_v3',
         'le_it_parlando_saved_links_v1',
+        'le_en_talking_phrases_v1',
+        'le_en_talking_autospeak_v1',
+        'le_en_talking_trans_lang_v1',
+        'le_en_talking_saved_links_v1',
       ].forEach((k) => localStorage.removeItem(k));
     } catch {
       // Ignore storage errors
@@ -160,7 +163,7 @@ export default function App() {
     return () => window.clearInterval(warmTimer);
   }, []);
 
-  // Keep conversations ephemeral in session memory; restore memorized English phrases per scenario/level
+  // Keep conversations ephemeral in session memory; restore memorized Italian phrases per scenario/level
   const [threads, setThreads] = useState<Record<string, ConversationThread>>(() => {
     try {
       const savedPhrases = localStorage.getItem(PHRASES_KEY);
@@ -393,69 +396,69 @@ export default function App() {
           streamController.abort();
           fallbackController.abort();
           setIsTyping(false);
-          if (result.replyEnglish && autoSpeakRef.current && !autoSpoken) {
+          if (result.replyItalian && autoSpeakRef.current && !autoSpoken) {
             autoSpoken = true;
             play({
               id: `msg-${replyMsgId}`,
-              text: result.replyEnglish,
+              text: result.replyItalian,
               level: activeLevel,
               slow: false,
             });
           }
-        setThreads((prev) => {
-          const latest = prev[threadKey] || currentThread;
-          const langCode = selectedLangRef.current?.code;
-          const hasPartialReply = latest.messages.some((m) => m.id === replyMsgId);
-          let updatedMessages: ChatMessage[] = latest.messages.map((m) => {
-            if (m.id === userMsgId && result.hasMistake && result.correctedEnglish) {
-              return {
-                ...m,
-                correction: {
-                  correctedEnglish: result.correctedEnglish,
-                  explanation: result.explanation || '',
+          setThreads((prev) => {
+            const latest = prev[threadKey] || currentThread;
+            const langCode = selectedLangRef.current?.code;
+            const hasPartialReply = latest.messages.some((m) => m.id === replyMsgId);
+            let updatedMessages: ChatMessage[] = latest.messages.map((m) => {
+              if (m.id === userMsgId && result.hasMistake && result.correctedItalian) {
+                return {
+                  ...m,
+                  correction: {
+                    correctedItalian: result.correctedItalian,
+                    explanation: result.explanation || '',
+                  },
+                };
+              }
+              if (m.id === replyMsgId) {
+                return {
+                  ...m,
+                  text: result.replyItalian,
+                  translations:
+                    langCode && result.replyTranslation
+                      ? { ...(m.translations || {}), [langCode]: result.replyTranslation }
+                      : m.translations,
+                  suggestedNextReply: result.suggestedNextReply,
+                };
+              }
+              return m;
+            });
+
+            if (!hasPartialReply) {
+              updatedMessages = [
+                ...updatedMessages,
+                {
+                  id: replyMsgId,
+                  sender: 'marco',
+                  text: result.replyItalian,
+                  translations:
+                    langCode && result.replyTranslation
+                      ? { [langCode]: result.replyTranslation }
+                      : undefined,
+                  timestamp: formatTimeNow(),
+                  suggestedNextReply: result.suggestedNextReply,
                 },
-              };
+              ];
             }
-            if (m.id === replyMsgId) {
-              return {
-                ...m,
-                text: result.replyEnglish,
-                translations:
-                  langCode && result.replyTranslation
-                    ? { ...(m.translations || {}), [langCode]: result.replyTranslation }
-                    : m.translations,
-                suggestedNextReply: result.suggestedNextReply,
-              };
-            }
-            return m;
-          });
 
-          if (!hasPartialReply) {
-            updatedMessages = [
-              ...updatedMessages,
-              {
-                id: replyMsgId,
-                sender: 'alex',
-                text: result.replyEnglish,
-                translations:
-                  langCode && result.replyTranslation
-                    ? { [langCode]: result.replyTranslation }
-                    : undefined,
-                timestamp: formatTimeNow(),
-                suggestedNextReply: result.suggestedNextReply,
+            return {
+              ...prev,
+              [threadKey]: {
+                ...latest,
+                messages: updatedMessages.slice(-MAX_MESSAGES_PER_THREAD),
+                lastUpdated: Date.now(),
               },
-            ];
-          }
-
-          return {
-            ...prev,
-            [threadKey]: {
-              ...latest,
-              messages: updatedMessages.slice(-MAX_MESSAGES_PER_THREAD),
-              lastUpdated: Date.now(),
-            },
-          };
-        });
+            };
+          });
         })();
         return freeFallbackPromise;
       };
@@ -481,7 +484,7 @@ export default function App() {
                 ...latest.messages,
                 {
                   id: replyMsgId,
-                  sender: 'alex' as const,
+                  sender: 'marco' as const,
                   text: partialReply,
                   timestamp: formatTimeNow(),
                 },
@@ -502,7 +505,7 @@ export default function App() {
         if (winnerLocked) return;
         winnerLocked = true;
         setIsTyping(false);
-        const finalReply = payload.replyEnglish || '';
+        const finalReply = payload.replyItalian || '';
         if (finalReply && autoSpeakRef.current && !autoSpoken) {
           autoSpoken = true;
           play({
@@ -515,11 +518,11 @@ export default function App() {
         setThreads((prev) => {
           const latest = prev[threadKey] || currentThread;
           let messages = latest.messages.map((m) => {
-            if (m.id === userMsgId && payload.hasMistake && payload.correctedEnglish) {
+            if (m.id === userMsgId && payload.hasMistake && payload.correctedItalian) {
               return {
                 ...m,
                 correction: {
-                  correctedEnglish: payload.correctedEnglish,
+                  correctedItalian: payload.correctedItalian,
                   explanation: payload.explanation || '',
                 },
               };
@@ -545,7 +548,7 @@ export default function App() {
               ...messages,
               {
                 id: replyMsgId,
-                sender: 'alex',
+                sender: 'marco',
                 text: finalReply,
                 translations:
                   langCode && payload.replyTranslation
@@ -653,14 +656,14 @@ export default function App() {
                   streamHasActivity = true;
                   streamedReply += evt.delta;
                   updateStreamedReplyText(streamedReply);
-                } else if (evt.type === 'reply' && evt.replyEnglish) {
+                } else if (evt.type === 'reply' && evt.replyItalian) {
                   streamHasActivity = true;
-                  streamedReply = evt.replyEnglish;
+                  streamedReply = evt.replyItalian;
                   updateStreamedReplyText(streamedReply);
-                } else if (evt.type === 'reply_complete' && evt.replyEnglish) {
+                } else if (evt.type === 'reply_complete' && evt.replyItalian) {
                   streamHasActivity = true;
                   replyCompleteReceived = true;
-                  streamedReply = evt.replyEnglish;
+                  streamedReply = evt.replyItalian;
                   updateStreamedReplyText(streamedReply);
                   if (autoSpeakRef.current && !autoSpoken) {
                     autoSpoken = true;
@@ -677,15 +680,15 @@ export default function App() {
                   replyCompleteReceived = true;
                   fallbackController.abort();
                   applyCompletedReply({
-                    replyEnglish: evt.replyEnglish || streamedReply,
+                    replyItalian: evt.replyItalian || streamedReply,
                     hasMistake: evt.hasMistake,
-                    correctedEnglish: evt.correctedEnglish,
+                    correctedItalian: evt.correctedItalian,
                     explanation: evt.explanation,
                     replyTranslation: evt.replyTranslation,
                     suggestedNextReply: evt.suggestedNextReply,
                   });
                 } else if (evt.type === 'error') {
-                  const err = new Error(evt.error || 'Connection error') as Error & {
+                  const err = new Error(evt.error || 'Errore di connessione') as Error & {
                     noRetry?: boolean;
                   };
                   if (
@@ -701,7 +704,7 @@ export default function App() {
           }
 
           if (!completed && !winnerLocked) {
-            throw new Error('Incomplete response');
+            throw new Error('Risposta incompleta');
           }
         } finally {
           window.clearTimeout(timer);
@@ -725,8 +728,8 @@ export default function App() {
             data = null;
           }
 
-          if (!res.ok || !data?.replyEnglish) {
-            const msg = data?.error || 'Connection error';
+          if (!res.ok || !data?.replyItalian) {
+            const msg = data?.error || 'Errore di connessione';
             const err = new Error(msg) as Error & { noRetry?: boolean };
             if (res.status === 429 || (res.status >= 400 && res.status < 500 && res.status !== 408)) {
               err.noRetry = true;
@@ -768,7 +771,7 @@ export default function App() {
         } catch (streamErr: unknown) {
           if (winnerLocked) return;
           if (typeof navigator !== 'undefined' && !navigator.onLine) {
-            throw new Error('You appear to be offline.');
+            throw new Error('Sembri offline.');
           }
           if (hardStopped || (streamErr instanceof Error && (streamErr as Error & { noRetry?: boolean }).noRetry)) {
             throw streamErr;
@@ -781,7 +784,7 @@ export default function App() {
             await runAutomaticFreeFallback();
           } catch {
             setFailedMessage(text);
-            setChatError('Connection failed. Tap Retry.');
+            setChatError('Connessione non riuscita. Tocca Riprova.');
           }
         }
       } finally {
@@ -863,7 +866,7 @@ export default function App() {
       };
 
       if (!response.ok || !data.phrases?.length) {
-        throw new Error(data.error || 'Unable to generate new phrases');
+        throw new Error(data.error || 'Impossibile generare nuove frasi');
       }
 
       setThreads((prev) => {
@@ -949,7 +952,7 @@ export default function App() {
           saveTranslation(keylessTrans);
           return;
         }
-        setChatError('Translation is currently unavailable. Please try again.');
+        setChatError('Traduzione momentaneamente non disponibile. Riprova tra poco.');
       } finally {
         setTranslatingIds((prev) => {
           const next = { ...prev };
@@ -961,9 +964,9 @@ export default function App() {
     [currentThread, threadKey]
   );
 
-  const latestAlexMessage = useMemo(() => {
+  const latestMarcoMessage = useMemo(() => {
     for (let i = currentThread.messages.length - 1; i >= 0; i--) {
-      if (currentThread.messages[i].sender === 'alex') {
+      if (currentThread.messages[i].sender === 'marco') {
         return currentThread.messages[i];
       }
     }
@@ -975,7 +978,7 @@ export default function App() {
   const memorizedCount = currentThread.phrases.filter((p) => p.memorized).length;
 
   return (
-    <div className="h-dvh w-full overflow-hidden flex bg-[#F6F8FC] text-[#0F1B2D]">
+    <div className="h-dvh w-full overflow-hidden flex bg-[#F5F8F6] text-[#14221C]">
       {/* Left Sidebar: Topics & 3 Levels */}
       <div
         className={`${
@@ -995,7 +998,7 @@ export default function App() {
       <main
         className={`${
           mobileView === 'chat' ? 'flex' : 'hidden'
-        } md:flex flex-1 min-w-0 flex-col h-full english-wallpaper relative`}
+        } md:flex flex-1 min-w-0 flex-col h-full italian-wallpaper relative`}
       >
         <ChatHeader
           scenarioId={activeScenario}
@@ -1021,15 +1024,15 @@ export default function App() {
         />
 
         {/* Mobile Quick Level & Topic Strip */}
-        <div className="md:hidden bg-white/95 backdrop-blur-md border-b border-[#D5DFEC] px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+        <div className="md:hidden bg-white/95 backdrop-blur-md border-b border-[#D6E2DC] px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setMobileView('list')}
-            className="text-xs font-semibold text-[#1B4D8E] whitespace-nowrap cursor-pointer py-1 shrink-0"
+            className="text-xs font-semibold text-[#0F5E4B] whitespace-nowrap cursor-pointer py-1 shrink-0"
           >
             {SHORT_SCENARIOS[activeScenario]} ▾
           </button>
-          <div className="flex items-center gap-1 bg-[#EDF2F8] p-0.5 rounded-xl shrink-0">
+          <div className="flex items-center gap-1 bg-[#EBF2EE] p-0.5 rounded-xl shrink-0">
             {LEVELS.map((lvl) => (
               <button
                 key={lvl.id}
@@ -1037,8 +1040,8 @@ export default function App() {
                 onClick={() => handleSelectLevel(lvl.id)}
                 className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                   lvl.id === activeLevel
-                    ? 'bg-white text-[#1B4D8E] shadow-[0_1px_2px_rgba(15,27,45,0.06)]'
-                    : 'text-[#4E607A]'
+                    ? 'bg-white text-[#0F5E4B] shadow-[0_1px_2px_rgba(20,34,28,0.06)]'
+                    : 'text-[#475D54]'
                 }`}
               >
                 {lvl.label}
@@ -1051,53 +1054,53 @@ export default function App() {
         <div className="flex-1 overflow-y-auto chat-scroll px-3 sm:px-6 py-4 space-y-3">
           {/* Topic Context Banner */}
           <div className="flex justify-center mb-2">
-            <div className="bg-white/95 border border-[#D5DFEC] text-[#4E607A] rounded-2xl px-4 py-2 text-xs text-center max-w-md shadow-[0_1px_2px_rgba(15,27,45,0.04)] leading-relaxed">
-              <span className="font-semibold text-[#0F1B2D]">
+            <div className="bg-white/95 border border-[#D6E2DC] text-[#475D54] rounded-2xl px-4 py-2 text-xs text-center max-w-md shadow-[0_1px_2px_rgba(20,34,28,0.04)] leading-relaxed">
+              <span className="font-semibold text-[#14221C]">
                 {activeScenarioMeta.title} · {activeLevelMeta.label}
               </span>
               <span className="mx-1.5" aria-hidden="true">
                 —
               </span>
               <span>
-                Practice natural English with Alex. Instant grammar tips and corrections appear automatically.
+                Pratica italiano naturale con Marco. Le correzioni e i consigli appaiono automaticamente.
               </span>
             </div>
           </div>
 
-          {/* Clean Empty State with App Logo */}
+          {/* Clean Empty State with Emerald Green Logo */}
           {currentThread.messages.length === 0 && !isTyping && (
             <div className="flex justify-center pt-6 pb-2">
-              <div className="bg-white/95 border border-[#D5DFEC] rounded-2xl p-6 max-w-sm w-full text-center shadow-[0_4px_16px_rgba(15,27,45,0.06)]">
+              <div className="bg-white/95 border border-[#D6E2DC] rounded-2xl p-6 max-w-sm w-full text-center shadow-[0_4px_16px_rgba(20,34,28,0.06)]">
                 <div className="flex justify-center mb-3.5">
                   {logoError ? (
-                    <div className="w-20 h-20 rounded-2xl bg-[#1B4D8E] text-white font-bold text-lg flex items-center justify-center border border-[#1B4D8E]/20 shadow-[0_2px_8px_rgba(27,77,142,0.22)]">
-                      EN
+                    <div className="w-20 h-20 rounded-2xl bg-[#0F5E4B] text-white font-bold text-lg flex items-center justify-center border border-[#0F5E4B]/20 shadow-[0_2px_8px_rgba(15,94,75,0.22)]">
+                      IT
                     </div>
                   ) : (
                     <img
                       src={APP_LOGO_URL}
-                      alt="Learn English Talking"
+                      alt="Impara l'Italiano Parlando"
                       referrerPolicy="no-referrer"
                       onError={() => setLogoError(true)}
-                      className="w-20 h-20 rounded-2xl object-cover border border-[#D5DFEC] bg-white shadow-[0_2px_8px_rgba(27,77,142,0.14)]"
+                      className="w-20 h-20 rounded-2xl object-cover border border-[#D6E2DC] bg-[#F5F8F6] shadow-[0_2px_8px_rgba(15,94,75,0.14)]"
                     />
                   )}
                 </div>
-                <h3 className="font-display text-[16.5px] font-bold text-[#0F1B2D] mb-1">
+                <h3 className="font-display text-[17.5px] font-bold text-[#14221C] mb-1">
                   {activeScenarioMeta.title}
                 </h3>
-                <p className="text-xs text-[#4E607A] leading-relaxed mb-4">
+                <p className="text-xs text-[#475D54] leading-relaxed mb-4">
                   {activeScenarioMeta.roleDescription}
                 </p>
                 <button
                   type="button"
                   onClick={() =>
-                    handleSendMessage("Hi Alex! I'd like to practice speaking English with you.")
+                    handleSendMessage('Ciao Marco! Vorrei fare pratica parlando in italiano con te.')
                   }
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#1B4D8E] hover:bg-[#143B6E] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-[0_2px_6px_rgba(27,77,142,0.24)]"
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#0F5E4B] hover:bg-[#0B4739] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-[0_2px_6px_rgba(15,94,75,0.24)]"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  <span>Start chatting</span>
+                  <span>Inizia a parlare</span>
                 </button>
               </div>
             </div>
@@ -1128,7 +1131,7 @@ export default function App() {
               <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-2 text-xs max-w-md text-center flex items-center justify-center gap-2 flex-wrap">
                 <span>
                   {!isOnline
-                    ? 'You appear to be offline. Check your internet connection to keep chatting with Alex.'
+                    ? 'Sei offline. Controlla la connessione Internet per continuare a parlare con Marco.'
                     : chatError || audioError}
                 </span>
                 {failedMessage && isOnline && (
@@ -1137,7 +1140,7 @@ export default function App() {
                     onClick={() => handleSendMessage(failedMessage)}
                     className="px-2.5 py-1 rounded-lg bg-rose-700 text-white font-semibold hover:bg-rose-800 transition-colors cursor-pointer"
                   >
-                    Retry
+                    Riprova
                   </button>
                 )}
                 {isOnline && (
@@ -1148,7 +1151,7 @@ export default function App() {
                       setFailedMessage(null);
                     }}
                     className="text-rose-600 hover:text-rose-900 font-bold px-1 cursor-pointer"
-                    aria-label="Close"
+                    aria-label="Chiudi"
                   >
                     ×
                   </button>
@@ -1165,7 +1168,7 @@ export default function App() {
           inputText={inputText}
           setInputText={setInputText}
           disabled={isTyping}
-          suggestedHint={latestAlexMessage?.suggestedNextReply}
+          suggestedHint={latestMarcoMessage?.suggestedNextReply}
           onSendMessage={handleSendMessage}
           onUnlockAudio={() => {
             if (autoSpeakRef.current) {
@@ -1176,7 +1179,7 @@ export default function App() {
       </main>
 
       {/* Right Panel on Desktop (xl+): 5 Key Phrases */}
-      <aside className="hidden xl:flex xl:w-[350px] shrink-0 h-full border-l border-[#D5DFEC]">
+      <aside className="hidden xl:flex xl:w-[350px] shrink-0 h-full border-l border-[#D6E2DC]">
         <div className="w-full h-full">
           <PhrasesPanel
             phrases={currentThread.phrases}
@@ -1195,16 +1198,16 @@ export default function App() {
       {/* Mobile / Tablet Bottom Sheet Drawer for 5 Key Phrases */}
       {phrasesDrawerOpen && (
         <div
-          className="xl:hidden fixed inset-0 z-50 flex items-end sm:items-center sm:justify-end bg-slate-950/45 backdrop-blur-[2px]"
+          className="xl:hidden fixed inset-0 z-50 flex items-end sm:items-center sm:justify-end bg-[#14221C]/45 backdrop-blur-[2px]"
           onClick={() => setPhrasesDrawerOpen(false)}
         >
           <div
-            className="w-full sm:w-[400px] h-[84dvh] sm:h-full bg-[#F6F8FC] rounded-t-2xl sm:rounded-none overflow-hidden shadow-2xl flex flex-col"
+            className="w-full sm:w-[400px] h-[84dvh] sm:h-full bg-[#F5F8F6] rounded-t-2xl sm:rounded-none overflow-hidden shadow-2xl flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Mobile Sheet Drag Handle */}
             <div className="sm:hidden pt-2.5 pb-1 bg-white flex justify-center shrink-0">
-              <div className="w-10 h-1 rounded-full bg-slate-900/20" />
+              <div className="w-10 h-1 rounded-full bg-[#14221C]/20" />
             </div>
             <div className="flex-1 min-h-0">
               <PhrasesPanel

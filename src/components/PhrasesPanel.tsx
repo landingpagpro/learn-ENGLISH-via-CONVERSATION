@@ -18,7 +18,7 @@ interface PhrasesPanelProps {
   loadingAudioId: string | null;
   onPlayAudio: (opts: { id: string; text: string; level: ProficiencyLevel; slow?: boolean }) => void;
   onToggleMemorized: (phraseId: string) => void;
-  onUseInChat: (english: string) => void;
+  onUseInChat: (italian: string) => void;
   onRefreshPhrases: () => void;
   onCloseMobile?: () => void;
 }
@@ -38,15 +38,15 @@ export const PhrasesPanel: React.FC<PhrasesPanelProps> = ({
   const memorizedCount = phrases.filter((p) => p.memorized).length;
 
   return (
-    <div className="flex flex-col h-full bg-[#F6F8FC]">
+    <div className="flex flex-col h-full bg-[#F5F8F6]">
       {/* Header */}
-      <div className="h-14 px-4 bg-white border-b border-[#D5DFEC] flex items-center justify-between gap-2 shrink-0">
+      <div className="h-14 px-4 bg-white border-b border-[#D6E2DC] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <BookOpen className="w-4 h-4 text-[#1B4D8E] shrink-0" />
-          <h3 className="font-display text-[15px] font-bold text-[#0F1B2D]">
-            5 Key Phrases
+          <BookOpen className="w-4 h-4 text-[#0F5E4B] shrink-0" />
+          <h3 className="font-display text-[15.5px] font-bold text-[#14221C]">
+            5 Frasi chiave
           </h3>
-          <span className="text-xs font-medium text-[#647690] tabular-nums shrink-0">
+          <span className="text-xs font-medium text-[#61786E] tabular-nums shrink-0">
             {memorizedCount}/{phrases.length}
           </span>
         </div>
@@ -55,8 +55,8 @@ export const PhrasesPanel: React.FC<PhrasesPanelProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            aria-label="Close"
-            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl text-[#4E607A] hover:bg-[#EDF2F8] cursor-pointer"
+            aria-label="Chiudi"
+            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl text-[#475D54] hover:bg-[#EBF2EE] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -64,18 +64,18 @@ export const PhrasesPanel: React.FC<PhrasesPanelProps> = ({
       </div>
 
       {/* Refresh Phrases Action */}
-      <div className="px-4 py-3 border-b border-[#D5DFEC] bg-[#EDF2F8] flex items-center justify-between gap-2 shrink-0">
-        <p className="text-xs text-[#4E607A]">
-          Practice and use in chat
+      <div className="px-4 py-3 border-b border-[#D6E2DC] bg-[#EBF2EE] flex items-center justify-between gap-2 shrink-0">
+        <p className="text-xs text-[#475D54]">
+          Esercitati e usa in chat
         </p>
         <button
           type="button"
           onClick={onRefreshPhrases}
           disabled={isGenerating}
-          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#EBF2FC] text-[#1B4D8E] border border-[#1B4D8E]/20 hover:bg-[#D8E7FA] disabled:opacity-60 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EAF5F1] text-[#0F5E4B] border border-[#0F5E4B]/20 hover:bg-[#D8EDE5] disabled:opacity-60 text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          <span>New Phrases</span>
+          <span>Nuove frasi</span>
         </button>
       </div>
 
@@ -89,76 +89,76 @@ export const PhrasesPanel: React.FC<PhrasesPanelProps> = ({
           return (
             <div
               key={phrase.id}
-              className={`rounded-2xl p-3.5 border transition-colors shadow-[0_1px_2px_rgba(15,27,45,0.04)] ${
+              className={`rounded-2xl p-3.5 border transition-colors shadow-[0_1px_2px_rgba(20,34,28,0.04)] ${
                 phrase.memorized
-                  ? 'bg-[#EBF2FC]/90 border-[#1B4D8E]/30'
-                  : 'bg-white border-[#D5DFEC]'
+                  ? 'bg-[#EAF5F1]/90 border-[#0F5E4B]/30'
+                  : 'bg-white border-[#D6E2DC]'
               }`}
             >
               <div className="flex items-start justify-between gap-2 mb-1.5">
-                <span className="text-[11px] font-semibold text-[#647690] tabular-nums">
+                <span className="text-[11px] font-semibold text-[#61786E] tabular-nums">
                   0{index + 1}.
                 </span>
                 <button
                   type="button"
                   onClick={() => onToggleMemorized(phrase.id)}
-                  className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                  className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                     phrase.memorized
-                      ? 'bg-[#1B4D8E] text-white'
-                      : 'bg-[#EDF2F8] text-[#4E607A] hover:bg-[#E1E9F4]'
+                      ? 'bg-[#0F5E4B] text-white'
+                      : 'bg-[#EBF2EE] text-[#475D54] hover:bg-[#DCE9E2]'
                   }`}
                 >
                   <Check className="w-3.5 h-3.5" />
-                  <span>{phrase.memorized ? 'Memorized' : 'Mark memorized'}</span>
+                  <span>{phrase.memorized ? 'Memorizzata' : 'Da memorizzare'}</span>
                 </button>
               </div>
 
-              <p className="text-[15.5px] font-semibold text-[#0F1B2D] leading-snug mb-1.5">
-                {phrase.english}
+              <p className="text-[15.5px] font-semibold text-[#14221C] leading-snug mb-1.5">
+                {phrase.italian}
               </p>
 
-              <p className="text-[13px] font-medium text-[#1B4D8E] leading-snug mb-1">
+              <p className="text-[13px] font-medium text-[#0F5E4B] leading-snug mb-1">
                 {phrase.meaning}
               </p>
 
-              <p className="text-xs text-[#647690] leading-relaxed mb-3">
+              <p className="text-xs text-[#61786E] leading-relaxed mb-3">
                 {phrase.usageNote}
               </p>
 
-              <div className="flex items-center gap-2 pt-2.5 border-t border-[#D5DFEC]">
+              <div className="flex items-center gap-2 pt-2.5 border-t border-[#D6E2DC]">
                 <button
                   type="button"
                   onClick={() =>
                     onPlayAudio({
                       id: audioId,
-                      text: phrase.english,
+                      text: phrase.italian,
                       level,
                       slow: false,
                     })
                   }
                   className={`flex-1 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     isPlaying
-                      ? 'bg-[#1B4D8E] text-white'
-                      : 'bg-[#EDF2F8] text-[#0F1B2D] hover:bg-[#E1E9F4]'
+                      ? 'bg-[#0F5E4B] text-white'
+                      : 'bg-[#EBF2EE] text-[#14221C] hover:bg-[#DCE9E2]'
                   }`}
                 >
                   {isLoading ? (
-                    <Volume2 className="w-3.5 h-3.5 text-[#1B4D8E]" />
+                    <Volume2 className="w-3.5 h-3.5 text-[#0F5E4B]" />
                   ) : isPlaying ? (
                     <Square className="w-3 h-3 fill-current" />
                   ) : (
-                    <Volume2 className="w-3.5 h-3.5 text-[#1B4D8E]" />
+                    <Volume2 className="w-3.5 h-3.5 text-[#0F5E4B]" />
                   )}
-                  <span>{isPlaying ? 'Stop' : 'Listen'}</span>
+                  <span>{isPlaying ? 'Stop' : 'Ascolta'}</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => onUseInChat(phrase.english)}
-                  className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EDF2F8] text-[#0F1B2D] hover:bg-[#E1E9F4] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  onClick={() => onUseInChat(phrase.italian)}
+                  className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EBF2EE] text-[#14221C] hover:bg-[#DCE9E2] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <CornerDownLeft className="w-3.5 h-3.5 text-[#1B4D8E]" />
-                  <span>Use in chat</span>
+                  <CornerDownLeft className="w-3.5 h-3.5 text-[#0F5E4B]" />
+                  <span>Usa in chat</span>
                 </button>
               </div>
             </div>

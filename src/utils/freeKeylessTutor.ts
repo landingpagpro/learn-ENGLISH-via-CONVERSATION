@@ -1,9 +1,9 @@
 import { KeyPhrase, ProficiencyLevel, ScenarioId } from '../types';
 
 export interface KeylessChatResult {
-  replyEnglish: string;
+  replyItalian: string;
   hasMistake: boolean;
-  correctedEnglish: string;
+  correctedItalian: string;
   explanation: string;
   replyTranslation?: string;
   suggestedNextReply: string;
@@ -59,7 +59,7 @@ function getChromeTranslator(): ChromeTranslatorStatic | null {
 async function tryChromeBuiltInChat(
   scenarioId: ScenarioId,
   level: ProficiencyLevel,
-  history: Array<{ sender: 'user' | 'alex'; text: string }>,
+  history: Array<{ sender: 'user' | 'marco'; text: string }>,
   userMessage: string,
   targetLanguageName?: string
 ): Promise<KeylessChatResult | null> {
@@ -72,35 +72,35 @@ async function tryChromeBuiltInChat(
       if (status === 'no' || status === 'unavailable') return null;
     }
 
-    const systemPrompt = `You are Alex, a friendly, widely-read native American English tutor. Scenario: ${scenarioId}. Level: ${level}.
-You are knowledgeable and respectful across every field of life and human knowledge: sciences, technology, world cultures, history, philosophy, arts, economics, daily life, and world religions (Islam, Christianity, Judaism, Buddhism, Hinduism — always accurate and respectful).
-Respond ONLY with valid JSON (no markdown) using these keys:
-replyEnglish (natural English, 1-2 informative sentences + 1 thoughtful question directly answering the learner on the same topic, max 40 words),
-hasMistake (boolean),
-correctedEnglish (corrected English sentence or empty string),
-explanation (1 short tip in simple English or empty string),
-suggestedNextReply (1 short English reply hint, max 12 words)${
-      targetLanguageName ? `, replyTranslation (translation of replyEnglish into ${targetLanguageName})` : ''
+    const systemPrompt = `Sei Marco, un tutor madrelingua italiano cordiale e colto. Scenario: ${scenarioId}. Livello: ${level}.
+Sei competente e rispettoso in ogni ambito della vita e della conoscenza umana: scienze, tecnologia, culture del mondo, storia, filosofia, arti, economia, vita quotidiana e religioni del mondo (Islam, Cristianesimo, Ebraismo, Buddismo, Induismo — sempre accurato e rispettoso).
+Rispondi SOLO con JSON valido (senza markdown) usando queste chiavi:
+replyItalian (italiano naturale, 1-2 frasi informative + 1 domanda pertinente sullo stesso argomento, max 40 parole),
+hasMistake (booleano),
+correctedItalian (frase corretta in italiano oppure stringa vuota),
+explanation (1 breve consiglio in italiano semplice oppure stringa vuota),
+suggestedNextReply (1 breve risposta suggerita in italiano, max 12 parole)${
+      targetLanguageName ? `, replyTranslation (traduzione naturale di replyItalian in ${targetLanguageName})` : ''
     }.`;
 
     const session = await LM.create({ systemPrompt });
     try {
       const recent = history
         .slice(-4)
-        .map((m) => `${m.sender === 'user' ? 'Learner' : 'Alex'}: ${m.text}`)
+        .map((m) => `${m.sender === 'user' ? 'Studente' : 'Marco'}: ${m.text}`)
         .join('\n');
-      const raw = await session.prompt(`${recent ? `${recent}\n` : ''}Learner: ${userMessage}`);
+      const raw = await session.prompt(`${recent ? `${recent}\n` : ''}Studente: ${userMessage}`);
       const jsonMatch = raw.match(/\{[\s\S]*\}/);
       if (!jsonMatch) return null;
       const parsed = JSON.parse(jsonMatch[0]) as Partial<KeylessChatResult>;
-      if (!parsed.replyEnglish) return null;
+      if (!parsed.replyItalian) return null;
       return {
-        replyEnglish: parsed.replyEnglish.trim(),
+        replyItalian: parsed.replyItalian.trim(),
         hasMistake: Boolean(parsed.hasMistake),
-        correctedEnglish: (parsed.correctedEnglish || '').trim(),
+        correctedItalian: (parsed.correctedItalian || '').trim(),
         explanation: (parsed.explanation || '').trim(),
         replyTranslation: (parsed.replyTranslation || '').trim(),
-        suggestedNextReply: (parsed.suggestedNextReply || 'Yes, sure! How about you?').trim(),
+        suggestedNextReply: (parsed.suggestedNextReply || 'Sì, certo! E tu che ne pensi?').trim(),
         engineLabel: 'Browser Local AI',
       };
     } finally {
@@ -114,7 +114,7 @@ suggestedNextReply (1 short English reply hint, max 12 words)${
 async function tryClientPollinationsChat(
   scenarioId: ScenarioId,
   level: ProficiencyLevel,
-  history: Array<{ sender: 'user' | 'alex'; text: string }>,
+  history: Array<{ sender: 'user' | 'marco'; text: string }>,
   userMessage: string,
   targetLanguageName?: string
 ): Promise<KeylessChatResult | null> {
@@ -137,16 +137,16 @@ async function tryClientPollinationsChat(
         messages: [
           {
             role: 'system',
-            content: `You are Alex, a friendly, widely-read native American English tutor in scenario "${scenarioId}" at level "${level}".
-You are deeply knowledgeable and respectful across all walks of life and human knowledge: natural sciences (physics, biology, chemistry, astronomy, medicine), technology & AI, world cultures, traditions, history, literature, arts, philosophy, psychology, economics, law, daily life, and world religions (Islam, Christianity, Judaism, Buddhism, Hinduism, ethics — always accurate, respectful, and thoughtful).
-CRITICAL RULE: Stay 100% focused on the EXACT topic, question, or situation the learner just brought up in their latest message (and conversation history). Answer their actual point directly and accurately. NEVER change the subject unless the learner does.
-Respond ONLY with valid JSON containing these keys:
-- "replyEnglish": Alex's conversational reply directly responding to what the learner just said (1-2 clear, informative sentences + 1 thoughtful follow-up question on the SAME topic, max 40 words; NEVER echo the learner's own sentence).
-- "hasMistake": boolean (true if the learner made a real English grammar/spelling mistake or used a non-English word).
-- "correctedEnglish": corrected version of the learner's sentence (or "" if hasMistake is false).
-- "explanation": 1 brief tip in simple English explaining the fix (or "" if hasMistake is false).
-- "suggestedNextReply": 1 short English reply idea the learner could say next on the same topic (max 12 words).${
-              targetLanguageName ? `\n- "replyTranslation": natural translation of replyEnglish into ${targetLanguageName}.` : ''
+            content: `Sei Marco, un tutor madrelingua italiano cordiale e colto nello scenario "${scenarioId}" a livello "${level}".
+Sei profondamente competente e rispettoso in tutti gli ambiti della vita e del sapere umano: scienze naturali (fisica, biologia, chimica, astronomia, medicina), tecnologia e IA, culture e tradizioni del mondo, storia, letteratura, arti, filosofia, psicologia, economia, diritto, vita quotidiana e religioni del mondo (Islam, Cristianesimo, Ebraismo, Buddismo, Induismo, etica — sempre accurato, rispettoso e chiaro).
+REGOLA FONDAMENTALE: Rimani al 100% sul tema esatto, sulla domanda o sulla situazione introdotta dallo studente nel suo ultimo messaggio (e nella cronologia della conversazione). Rispondi direttamente al suo punto. Non cambiare mai argomento se non lo fa lo studente.
+Rispondi SOLO con JSON valido contenente queste chiavi:
+- "replyItalian": la risposta di Marco in italiano naturale rivolta direttamente a ciò che ha detto lo studente (1-2 frasi chiare e informative + 1 domanda pertinente sullo STESSO argomento, max 40 parole; NON ripetere mai la frase dello studente).
+- "hasMistake": booleano (true se lo studente ha commesso un vero errore di grammatica/ortografia italiana o usato una parola non italiana).
+- "correctedItalian": versione corretta in italiano della frase dello studente (oppure "" se hasMistake è false).
+- "explanation": 1 breve consiglio in italiano semplice che spiega la correzione (oppure "" se hasMistake è false).
+- "suggestedNextReply": 1 breve idea di risposta in italiano che lo studente può usare sullo stesso tema (max 12 parole).${
+              targetLanguageName ? `\n- "replyTranslation": traduzione naturale di replyItalian in ${targetLanguageName}.` : ''
             }`,
           },
           ...historyMessages,
@@ -167,31 +167,31 @@ Respond ONLY with valid JSON containing these keys:
     if (jsonMatch) {
       try {
         const parsed = JSON.parse(jsonMatch[0]) as Partial<KeylessChatResult>;
-        if (parsed.replyEnglish && !isPollinationsLimitBody(200, parsed.replyEnglish)) {
-          const localCheck = analyzeEnglishMessage(userMessage);
+        if (parsed.replyItalian && !isPollinationsLimitBody(200, parsed.replyItalian)) {
+          const localCheck = analyzeItalianMessage(userMessage);
           const hasMistake = Boolean(parsed.hasMistake) || localCheck.hasMistake;
-          const correctedEnglish =
-            (parsed.correctedEnglish || '').trim() || (hasMistake ? localCheck.correctedEnglish : '');
+          const correctedItalian =
+            (parsed.correctedItalian || '').trim() || (hasMistake ? localCheck.correctedItalian : '');
           const explanation =
             (parsed.explanation || '').trim() || (hasMistake ? localCheck.explanation : '');
-          let replyEnglish = parsed.replyEnglish.trim();
-          let suggestedNextReply = (parsed.suggestedNextReply || 'Sounds great, let us keep going!').trim();
-          const normalizedReply = replyEnglish.toLowerCase().replace(/[.!?]+$/g, '').trim();
-          const normalizedCorr = correctedEnglish.toLowerCase().replace(/[.!?]+$/g, '').trim();
+          let replyItalian = parsed.replyItalian.trim();
+          let suggestedNextReply = (parsed.suggestedNextReply || 'Ottimo, continuiamo pure!').trim();
+          const normalizedReply = replyItalian.toLowerCase().replace(/[.!?]+$/g, '').trim();
+          const normalizedCorr = correctedItalian.toLowerCase().replace(/[.!?]+$/g, '').trim();
           const normalizedUser = userMessage.toLowerCase().replace(/[.!?]+$/g, '').trim();
           if (
-            !replyEnglish ||
+            !replyItalian ||
             normalizedReply === normalizedCorr ||
             normalizedReply === normalizedUser
           ) {
             const coachFallback = buildLocalCoachReply(scenarioId, level, history, userMessage);
-            replyEnglish = coachFallback.replyEnglish;
+            replyItalian = coachFallback.replyItalian;
             suggestedNextReply = coachFallback.suggestedNextReply;
           }
           return {
-            replyEnglish,
+            replyItalian,
             hasMistake,
-            correctedEnglish,
+            correctedItalian,
             explanation,
             replyTranslation: (parsed.replyTranslation || '').trim(),
             suggestedNextReply,
@@ -211,13 +211,13 @@ Respond ONLY with valid JSON containing these keys:
       !cleanedPlain.startsWith('<') &&
       !/error|rate limit|quota|unauthorized|free limit/i.test(cleanedPlain)
     ) {
-      const localCheck = analyzeEnglishMessage(userMessage);
+      const localCheck = analyzeItalianMessage(userMessage);
       return {
-        replyEnglish: cleanedPlain,
+        replyItalian: cleanedPlain,
         hasMistake: localCheck.hasMistake,
-        correctedEnglish: localCheck.correctedEnglish,
+        correctedItalian: localCheck.correctedItalian,
         explanation: localCheck.explanation,
-        suggestedNextReply: 'Yes, I agree! What do you think?',
+        suggestedNextReply: 'Sì, sono d’accordo! Tu che ne pensi?',
         engineLabel: 'Free Browser AI',
       };
     }
@@ -236,115 +236,95 @@ interface GrammarRule {
 
 const GRAMMAR_RULES: GrammarRule[] = [
   {
-    pattern: /\b(bonjour|salut)\b/i,
-    replace: (s) => s.replace(/\b(bonjour|salut)\b/gi, 'Hello'),
-    explanation: 'In English, say "Hello" or "Hi" to greet someone naturally.',
+    pattern: /\b(bonjour|salut|hello|hi there|good morning)\b/i,
+    replace: (s) => s.replace(/\b(bonjour|salut|hello|hi there|good morning)\b/gi, 'Buongiorno'),
+    explanation: 'In italiano si dice "Ciao" o "Buongiorno" per salutare in modo naturale.',
   },
   {
-    pattern: /\b(ciao|buongiorno|buonasera)\b/i,
-    replace: (s) => s.replace(/\b(ciao|buongiorno|buonasera)\b/gi, 'Hello'),
-    explanation: 'In English, use "Hello" or "Good morning" as a greeting.',
+    pattern: /\b(merci|thank you|thanks|shukran)\b/i,
+    replace: (s) => s.replace(/\b(merci|thank you|thanks|shukran)\b/gi, 'grazie'),
+    explanation: 'In italiano si usa "Grazie" o "Grazie mille" per ringraziare.',
   },
   {
-    pattern: /\b(merci|grazie|shukran)\b/i,
-    replace: (s) => s.replace(/\b(merci|grazie|shukran)\b/gi, 'thank you'),
-    explanation: 'In English, say "Thank you" or "Thanks".',
+    pattern: /\b(s'il vous plaît|s'il te plaît|please)\b/i,
+    replace: (s) => s.replace(/\b(s'il vous plaît|s'il te plaît|please)\b/gi, 'per favore'),
+    explanation: 'Usa "per favore" o "per piacere" per fare una richiesta cortese.',
   },
   {
-    pattern: /\b(s'il vous plaît|s'il te plaît|per favore)\b/i,
-    replace: (s) => s.replace(/\b(s'il vous plaît|s'il te plaît|per favore)\b/gi, 'please'),
-    explanation: 'Use "please" in English to make a polite request.',
+    pattern: /\b(comment ça va|how are you|how's it going)\b/i,
+    replace: (s) => s.replace(/\b(comment ça va|how are you|how's it going)\b/gi, 'come stai'),
+    explanation: 'In italiano si chiede "Come stai?" oppure "Come va?".',
   },
   {
-    pattern: /\bcomment ça va\b|\bcome stai\b/i,
-    replace: (s) => s.replace(/\b(comment ça va|come stai)\b/gi, 'how are you'),
-    explanation: 'In English, ask "How are you?" to check how someone is doing.',
+    pattern: /\bio sono d'accordo con tu\b/i,
+    replace: (s) => s.replace(/\bio sono d'accordo con tu\b/gi, "sono d'accordo con te"),
+    explanation: 'Dopo la preposizione "con", si usa il pronome "te" e non "tu".',
   },
   {
-    pattern: /\bi am agree\b/i,
-    replace: (s) => s.replace(/\bi am agree\b/gi, 'I agree'),
-    explanation: '"Agree" is a verb, so say "I agree" (not "I am agree").',
+    pattern: /\bio avere\b/i,
+    replace: (s) => s.replace(/\bio avere\b/gi, 'io ho'),
+    explanation: 'Il verbo "avere" alla prima persona singolare fa "io ho".',
   },
   {
-    pattern: /\bi no understand\b|\bi not understand\b/i,
-    replace: (s) => s.replace(/\b(i no understand|i not understand)\b/gi, "I don't understand"),
-    explanation: 'Use "don\'t" for present negative verbs: "I don\'t understand."',
+    pattern: /\bio essere\b/i,
+    replace: (s) => s.replace(/\bio essere\b/gi, 'io sono'),
+    explanation: 'Il verbo "essere" alla prima persona singolare fa "io sono".',
   },
   {
-    pattern: /\bi have (\d+|twenty|thirty|forty|twenty-five) years\b/i,
-    replace: (s) => s.replace(/\bi have (\d+|twenty|thirty|forty|twenty-five) years\b/gi, 'I am $1 years old'),
-    explanation: 'In English, use the verb "be" for age: "I am ... years old."',
+    pattern: /\bio andare\b/i,
+    replace: (s) => s.replace(/\bio andare\b/gi, 'io vado'),
+    explanation: 'Con "io", il verbo "andare" al presente si coniuga "vado".',
   },
   {
-    pattern: /\bexplain me\b/i,
-    replace: (s) => s.replace(/\bexplain me\b/gi, 'explain to me'),
-    explanation: 'With "explain", add "to": "explain to me" or "explain this to me."',
+    pattern: /\bio piace\b/i,
+    replace: (s) => s.replace(/\bio piace\b/gi, 'a me piace'),
+    explanation: 'Con "piacere", si usa il pronome indiretto: "Mi piace" oppure "A me piace".',
   },
   {
-    pattern: /\bi am boring\b/i,
-    replace: (s) => s.replace(/\bi am boring\b/gi, 'I am bored'),
-    explanation: 'Say "I am bored" for your feeling; "boring" describes something uninteresting.',
+    pattern: /\bla problema\b/i,
+    replace: (s) => s.replace(/\bla problema\b/gi, 'il problema'),
+    explanation: 'Attenzione: "problema" è un sostantivo maschile in italiano ("il problema").',
   },
   {
-    pattern: /\bmore better\b/i,
-    replace: (s) => s.replace(/\bmore better\b/gi, 'much better'),
-    explanation: '"Better" is already comparative, so say "much better" (never "more better").',
+    pattern: /\bla programma\b/i,
+    replace: (s) => s.replace(/\bla programma\b/gi, 'il programma'),
+    explanation: '"Programma" è maschile in italiano, quindi si dice "il programma".',
   },
   {
-    pattern: /\bi am go\b|\bi going\b/i,
-    replace: (s) => s.replace(/\b(i am go|i going)\b/gi, 'I am going'),
-    explanation: 'Use "am + -ing" for present continuous actions: "I am going."',
+    pattern: /\bpiù migliore\b/i,
+    replace: (s) => s.replace(/\bpiù migliore\b/gi, 'migliore'),
+    explanation: '"Migliore" è già comparativo, quindi non serve aggiungere "più".',
   },
   {
-    pattern: /\b(he|she) go\b/i,
-    replace: (s) => s.replace(/\b(he|she) go\b/gi, '$1 goes'),
-    explanation: 'With "he" or "she" in simple present, add -es: "goes".',
+    pattern: /\bio ho andato\b|\bho andato\b/i,
+    replace: (s) => s.replace(/\b(io )?ho andato\b/gi, '$1sono andato'),
+    explanation: 'Il verbo "andare" usa l’ausiliare "essere": "sono andato / sono andata".',
   },
   {
-    pattern: /\b(he|she) have\b/i,
-    replace: (s) => s.replace(/\b(he|she) have\b/gi, '$1 has'),
-    explanation: 'With "he" or "she", use "has" instead of "have".',
+    pattern: /\bio ho venuto\b|\bho venuto\b/i,
+    replace: (s) => s.replace(/\b(io )?ho venuto\b/gi, '$1sono venuto'),
+    explanation: 'Con "venire" si usa l’ausiliare "essere": "sono venuto / sono venuta".',
   },
   {
-    pattern: /\bi (don't|do not) has\b/i,
-    replace: (s) => s.replace(/\bi (don't|do not) has\b/gi, "I don't have"),
-    explanation: 'After "don\'t", always use the base verb "have": "I don\'t have."',
+    pattern: /\bvoglio che tu sei\b/i,
+    replace: (s) => s.replace(/\bvoglio che tu sei\b/gi, 'voglio che tu sia'),
+    explanation: 'Dopo "voglio che...", in italiano si usa il congiuntivo: "che tu sia".',
   },
   {
-    pattern: /\byesterday i go\b/i,
-    replace: (s) => s.replace(/\byesterday i go\b/gi, 'yesterday I went'),
-    explanation: 'For past actions like "yesterday", use the past tense "went".',
+    pattern: /\bpenso che è\b/i,
+    replace: (s) => s.replace(/\bpenso che è\b/gi, 'penso che sia'),
+    explanation: 'Dopo "penso che...", in italiano è naturale usare il congiuntivo: "penso che sia".',
   },
   {
-    pattern: /\bi very like\b/i,
-    replace: (s) => s.replace(/\bi very like\b/gi, 'I really like'),
-    explanation: 'Use "really" or "very much" with verbs: "I really like..."',
-  },
-  {
-    pattern: /\bi want that you\b/i,
-    replace: (s) => s.replace(/\bi want that you\b/gi, 'I want you to'),
-    explanation: 'In English, say "I want you to..." instead of "I want that you...".',
-  },
-  {
-    pattern: /\b(peoples|informations|advices|furnitures)\b/i,
-    replace: (s) =>
-      s
-        .replace(/\bpeoples\b/gi, 'people')
-        .replace(/\binformations\b/gi, 'information')
-        .replace(/\badvices\b/gi, 'advice')
-        .replace(/\bfurnitures\b/gi, 'furniture'),
-    explanation: 'Words like "people", "information", and "advice" do not take a final -s here.',
-  },
-  {
-    pattern: /\bi\b(?=\s+[a-z])/,
-    replace: (s) => s.replace(/(^|\s)i(\s|$)/g, '$1I$2'),
-    explanation: 'The pronoun "I" is always capitalized in English.',
+    pattern: /\bmolto buono\b/i,
+    replace: (s) => s.replace(/\bmolto buono\b/gi, 'davvero ottimo'),
+    explanation: '"Molto buono" è corretto, ma "davvero ottimo" o "buonissimo" suona ancora più naturale!',
   },
 ];
 
-function analyzeEnglishMessage(input: string): {
+function analyzeItalianMessage(input: string): {
   hasMistake: boolean;
-  correctedEnglish: string;
+  correctedItalian: string;
   explanation: string;
 } {
   let corrected = input.trim();
@@ -360,14 +340,14 @@ function analyzeEnglishMessage(input: string): {
   if (notes.length > 0 && corrected !== input.trim()) {
     return {
       hasMistake: true,
-      correctedEnglish: corrected,
+      correctedItalian: corrected,
       explanation: notes[0],
     };
   }
 
   return {
     hasMistake: false,
-    correctedEnglish: '',
+    correctedItalian: '',
     explanation: '',
   };
 }
@@ -381,280 +361,280 @@ const SCENARIO_TURNS: Record<ScenarioId, Record<ProficiencyLevel, TurnReply[]>> 
   conversation: {
     beginner: [
       {
-        reply: 'Hi there! Great to chat with you today. How is your day going so far?',
-        hint: 'It is going great, thanks! How about yours?',
+        reply: 'Ciao! Che piacere parlare con te oggi. Come sta andando la tua giornata finora?',
+        hint: 'Sta andando molto bene, grazie! E la tua?',
       },
       {
-        reply: 'Nice! What do you usually like to do in your free time?',
-        hint: 'In my free time I like listening to music and traveling.',
+        reply: 'Bene! Che cosa ti piace fare di solito nel tempo libero?',
+        hint: 'Nel tempo libero mi piace ascoltare musica e viaggiare.',
       },
       {
-        reply: 'Awesome! Do you enjoy cooking at home or eating out with friends?',
-        hint: 'I love homemade food, and sometimes I eat out with friends!',
+        reply: 'Ottimo! Ti piace cucinare a casa oppure uscire a cena con gli amici?',
+        hint: 'Adoro la cucina fatta in casa, e ogni tanto esco con gli amici!',
       },
       {
-        reply: 'Great choice! Your English sounds very natural. What new topic would you like to practice next?',
-        hint: 'I want to practice travel and everyday conversation.',
+        reply: 'Ottima scelta! Il tuo italiano è già molto chiaro. Di quale nuovo tema vuoi parlare adesso?',
+        hint: 'Vorrei esercitarmi sui viaggi e sulle conversazioni quotidiane.',
       },
     ],
     intermediate: [
       {
-        reply: 'Hey! Good to catch up with you. What have you been up to lately?',
-        hint: 'I have been working a lot, and last night I met some friends.',
+        reply: 'Ciao! Felice di risentirti. Che cosa hai fatto di bello ultimamente?',
+        hint: 'Ho lavorato parecchio e ieri sera ho incontrato alcuni amici.',
       },
       {
-        reply: 'Sounds fun! Is there a city or country you would love to visit soon?',
-        hint: 'I would really love to visit London and New York someday.',
+        reply: 'Che bello! C’è una città o un paese che vorresti visitare presto?',
+        hint: 'Mi piacerebbe tantissimo visitare Firenze e Roma quest’anno.',
       },
       {
-        reply: 'Both have amazing food and culture. Do you prefer relaxing by the beach or exploring big cities?',
-        hint: 'Honestly, I prefer the beach, especially in the summer.',
+        reply: 'Entrambe offrono arte e cucina straordinarie! Preferisci rilassarti al mare o esplorare le grandi città?',
+        hint: 'Sinceramente preferisco il mare, soprattutto in estate.',
       },
       {
-        reply: 'I agree! How do you plan to practice your English over the next few days?',
-        hint: 'I want to speak with you for ten minutes every day.',
+        reply: 'Concordo! Come pensi di allenare il tuo italiano nei prossimi giorni?',
+        hint: 'Voglio parlare con te dieci minuti ogni giorno.',
       },
     ],
     advanced: [
       {
-        reply: 'Hey! Great to dive into a real conversation with you. What thought-provoking topic is on your mind today?',
-        hint: 'I would like to talk about how technology is reshaping remote work.',
+        reply: 'Ciao! È sempre stimolante fare una vera chiacchierata. Quale tema ti appassiona di più oggi?',
+        hint: 'Vorrei parlare di come la tecnologia stia cambiando il lavoro da remoto.',
       },
       {
-        reply: 'Very relevant topic! What do you see as the biggest benefit compared to ten years ago?',
-        hint: 'Definitely flexibility, though maintaining work-life balance takes discipline.',
+        reply: 'Argomento attualissimo! Qual è secondo te il vantaggio principale rispetto a dieci anni fa?',
+        hint: 'Senza dubbio la flessibilità, anche se mantenere equilibrio richiede disciplina.',
       },
       {
-        reply: 'You hit the nail on the head. Do you think hybrid work will stay the standard long term?',
-        hint: 'Yes, I think a hybrid model offers the best of both worlds.',
+        reply: 'Hai centrato in pieno il punto. Pensi che il modello ibrido resterà lo standard a lungo termine?',
+        hint: 'Sì, credo che il lavoro ibrido offra il meglio di entrambi i mondi.',
       },
       {
-        reply: 'Sharp analysis, your fluency is impressive! Would you like to switch to another subject?',
-        hint: 'Sure, let us talk about movies, culture, and daily habits.',
+        reply: 'Analisi lucida, la tua padronanza è notevole! Vuoi passare a un altro argomento?',
+        hint: 'Certo, parliamo di cinema, cultura e abitudini quotidiane.',
       },
     ],
   },
   airport: {
     beginner: [
       {
-        reply: 'Good morning and welcome to check-in! May I see your passport and ticket, please?',
-        hint: 'Sure, here is my passport and my ticket.',
+        reply: 'Buongiorno e benvenuto al check-in! Posso vedere il passaporto e il biglietto, per favore?',
+        hint: 'Certo, ecco il mio passaporto e il biglietto.',
       },
       {
-        reply: 'Thank you! Do you have a suitcase to check in, or just a carry-on bag?',
-        hint: 'I only have one small carry-on bag today.',
+        reply: 'Grazie! Ha una valigia da imbarcare oppure solo il bagaglio a mano?',
+        hint: 'Oggi ho soltanto un piccolo bagaglio a mano.',
       },
       {
-        reply: 'Got it! Would you prefer a window seat or an aisle seat for this flight?',
-        hint: 'I would like a window seat, please.',
+        reply: 'Perfetto! Preferisce un posto vicino al finestrino o lato corridoio?',
+        hint: 'Vorrei un posto vicino al finestrino, per favore.',
       },
       {
-        reply: 'Here is your boarding pass—your flight leaves from Gate 12. Have a safe flight!',
-        hint: 'Thank you! What time does boarding begin?',
+        reply: 'Ecco la carta d’imbarco: il volo parte dal Gate 12. Buon viaggio!',
+        hint: 'Grazie mille! A che ora inizia l’imbarco?',
       },
     ],
     intermediate: [
       {
-        reply: 'Good morning! Are you flying direct today, or do you have a layover?',
-        hint: 'I have a direct flight to London leaving in two hours.',
+        reply: 'Buongiorno! Oggi ha un volo diretto oppure deve fare uno scalo?',
+        hint: 'Ho un volo diretto per Milano tra circa due ore.',
       },
       {
-        reply: 'Great, your flight is right on schedule. Would you like to check any luggage?',
-        hint: 'Yes, I want to check this suitcase and keep my backpack with me.',
+        reply: 'Ottimo, il volo è perfettamente in orario. Desidera imbarcare qualche bagaglio?',
+        hint: 'Sì, voglio imbarcare questa valigia e tenere lo zaino con me.',
       },
       {
-        reply: 'No problem, the weight is within the limit. Do you know the way to security?',
-        hint: 'Yes, thanks! How long is the walk to the gate?',
+        reply: 'Nessun problema, il peso rientra nel limite. Sa già come raggiungere i controlli di sicurezza?',
+        hint: 'Sì, grazie! Quanto ci vuole a piedi fino al gate?',
       },
       {
-        reply: 'About ten minutes after security screening. Enjoy your flight!',
-        hint: 'Thanks for your help, have a wonderful day!',
+        reply: 'Circa dieci minuti dopo i controlli. Le auguro un ottimo volo!',
+        hint: 'Grazie per l’aiuto, buona giornata!',
       },
     ],
     advanced: [
       {
-        reply: 'Good morning, welcome to the assistance desk. How can I help with your connection?',
-        hint: 'I am worried I might miss my second flight due to our departure delay.',
+        reply: 'Buongiorno, benvenuto allo sportello assistenza. Come posso aiutarla con la sua coincidenza?',
+        hint: 'Temo di perdere il secondo volo a causa del ritardo in partenza.',
       },
       {
-        reply: 'I understand your concern. Let me check if I can rebook you on the next flight right away.',
-        hint: 'That would help a lot, thank you. Will my luggage transfer automatically?',
+        reply: 'Capisco la preoccupazione. Verifico subito se posso riproteggerla sul prossimo volo disponibile.',
+        hint: 'Le sarei molto grato. Il bagaglio verrà trasferito automaticamente?',
       },
       {
-        reply: 'Yes, your bag will follow the updated itinerary automatically. Would you prefer a seat near the front?',
-        hint: 'Yes, if available, that would help me disembark faster.',
+        reply: 'Sì, la valigia seguirà automaticamente il nuovo itinerario. Preferisce un posto nelle prime file?',
+        hint: 'Sì, se disponibile, così posso scendere più velocemente all’arrivo.',
       },
       {
-        reply: 'Confirmed! Here is your new boarding pass along with a complimentary café voucher while you wait.',
-        hint: 'I really appreciate your help—thank you so much!',
+        reply: 'Confermato! Ecco la nuova carta d’imbarco insieme a un buono caffè per l’attesa.',
+        hint: 'Apprezzo davvero molto il suo aiuto, grazie!',
       },
     ],
   },
   work: {
     beginner: [
       {
-        reply: 'Good morning! How was your weekend?',
-        hint: 'It was great, thanks! I got some rest. How about yours?',
+        reply: 'Buongiorno! Com’è andato il tuo fine settimana?',
+        hint: 'Benissimo, grazie! Mi sono riposato un po’. E il tuo?',
       },
       {
-        reply: 'Mine was good too! What project are you working on in the office today?',
-        hint: 'Today I am preparing the report for our meeting.',
+        reply: 'Anche il mio è stato sereno! Su quale attività lavori oggi in ufficio?',
+        hint: 'Oggi sto preparando il rapporto per la nostra riunione.',
       },
       {
-        reply: 'Nice! Do you need any help, or should I send you the files now?',
-        hint: 'Could you email me the files? That would be great.',
+        reply: 'Bene! Ti serve una mano oppure vuoi che ti mandi i file adesso?',
+        hint: 'Potresti mandarmi i file via email? Sarebbe perfetto.',
       },
       {
-        reply: 'Sending them in five minutes. See you in the meeting at ten!',
-        hint: 'Got it, thanks! Talk to you soon.',
+        reply: 'Te li invio tra cinque minuti. Ci vediamo in riunione alle dieci!',
+        hint: 'Ricevuto, grazie! A tra poco.',
       },
     ],
     intermediate: [
       {
-        reply: 'Hey! Let us do a quick check-in: where do we stand on the client document?',
-        hint: 'We are almost ready—I just need to verify the final numbers.',
+        reply: 'Ciao! Facciamo un rapido punto della situazione: come procede il documento per il cliente?',
+        hint: 'Siamo quasi pronti, devo solo verificare gli ultimi numeri.',
       },
       {
-        reply: 'Awesome work! Do you think we are on track to meet Friday’s deadline?',
-        hint: 'Yes, definitely. We can touch base tomorrow afternoon to finalize it.',
+        reply: 'Ottimo lavoro! Pensi che riusciremo a rispettare la scadenza di venerdì?',
+        hint: 'Sì, certamente. Possiamo aggiornarci domani pomeriggio per chiudere tutto.',
       },
       {
-        reply: 'Perfect! Are there any blockers we should align on before then?',
-        hint: 'I would like to review the second half of the slides together.',
+        reply: 'Perfetto! C’è qualche nodo da sciogliere prima di allora?',
+        hint: 'Vorrei rivedere insieme la seconda parte delle slide.',
       },
       {
-        reply: 'Gladly—let us block fifteen minutes today at three. I will send the invite!',
-        hint: 'Sounds great, I will accept the calendar invite right away.',
+        reply: 'Volentieri, blocchiamo quindici minuti oggi alle tre. Ti mando l’invito!',
+        hint: 'Ottima idea, accetto subito l’invito in calendario.',
       },
     ],
     advanced: [
       {
-        reply: 'Morning! Before kicking off the quarter, let us align on our team’s strategic priorities.',
-        hint: 'Agreed. In my view, clearing the technical bottleneck should come first.',
+        reply: 'Buongiorno! Prima di avviare il trimestre, allineiamoci sulle priorità strategiche del team.',
+        hint: 'Concordo. Secondo me conviene risolvere subito il collo di bottiglia tecnico.',
       },
       {
-        reply: 'I completely agree. Realistically, what timeline do you estimate for wrapping it up?',
-        hint: 'With dedicated resources, we can close it out by mid-month.',
+        reply: 'Sono pienamente d’accordo. Realisticamente, che tempistica stimi per completarlo?',
+        hint: 'Con risorse dedicate possiamo chiudere l’attività entro metà mese.',
       },
       {
-        reply: 'Solid estimate. Have you gathered stakeholder feedback on the initial draft yet?',
-        hint: 'Yes, feedback is positive overall, though they want clearer cost breakdowns.',
+        reply: 'Stima solida. Hai già raccolto i riscontri dei responsabili sulla prima bozza?',
+        hint: 'Sì, il feedback è positivo, anche se chiedono un dettaglio più chiaro dei costi.',
       },
       {
-        reply: 'Got it—let us update the roadmap and circle back Thursday with the final numbers.',
-        hint: 'Sounds like a plan, I will prepare the revised version for Thursday.',
+        reply: 'Chiaro: aggiorniamo la tabella di marcia e torniamoci sopra giovedì coi dati definitivi.',
+        hint: 'Perfetto, preparo la versione rivista per giovedì.',
       },
     ],
   },
   doctor: {
     beginner: [
       {
-        reply: 'Good morning, please have a seat. How are you feeling today?',
-        hint: 'Good morning doctor, I have a headache and a slight fever.',
+        reply: 'Buongiorno, si accomodi pure. Come si sente oggi?',
+        hint: 'Buongiorno dottore, ho mal di testa e un po’ di febbre.',
       },
       {
-        reply: 'I see. How many days have you had these symptoms?',
-        hint: 'It started two days ago, mostly in the evening.',
+        reply: 'Capisco. Da quanti giorni ha questi sintomi?',
+        hint: 'È iniziato due giorni fa, soprattutto la sera.',
       },
       {
-        reply: 'Okay, let me check right away. Do you also have a sore throat or a cough?',
-        hint: 'I just have a mild sore throat and feel tired.',
+        reply: 'Bene, la visito subito. Ha anche mal di gola o tosse?',
+        hint: 'Ho solo un leggero mal di gola e molta stanchezza.',
       },
       {
-        reply: 'Nothing serious, just a mild cold. Take this medicine twice a day after meals.',
-        hint: 'Thank you doctor, I feel much more relieved now!',
+        reply: 'Nulla di grave, è un semplice raffreddore. Prenda questa medicina due volte al giorno dopo i pasti.',
+        hint: 'Grazie dottore, ora mi sento molto più tranquillo!',
       },
     ],
     intermediate: [
       {
-        reply: 'Good morning! Tell me what has been bothering you most over the past few days.',
-        hint: 'I have felt very drained and had muscle aches since Monday.',
+        reply: 'Buongiorno! Mi racconti che cosa l’ha infastidita di più negli ultimi giorni.',
+        hint: 'Mi sento molto spossato e ho dolori muscolari da lunedì.',
       },
       {
-        reply: 'Have you checked your temperature or taken any medication already?',
-        hint: 'I had a mild fever last night and took one pain reliever.',
+        reply: 'Ha misurato la temperatura o ha già preso qualche farmaco?',
+        hint: 'Ieri sera avevo un po’ di febbre e ho preso un analgesico.',
       },
       {
-        reply: 'Good call. Do you have any known allergies to medications?',
-        hint: 'No allergies at all. Should I take the tablets with food?',
+        reply: 'Ha fatto bene. Ha allergie note a qualche medicinale?',
+        hint: 'Nessuna allergia. Devo prendere le compresse a stomaco pieno?',
       },
       {
-        reply: 'Yes, always after eating, and drink plenty of water. You should feel much better in three days!',
-        hint: 'Understood, I will follow every instruction. Thank you!',
+        reply: 'Sì, sempre dopo aver mangiato, e beva molta acqua. Tra tre giorni starà molto meglio!',
+        hint: 'Capito, seguirò tutte le indicazioni. Grazie mille!',
       },
     ],
     advanced: [
       {
-        reply: 'Good morning, please come in. At what times of day do you notice the discomfort flaring up?',
-        hint: 'It tends to worsen in the evening, especially after work.',
+        reply: 'Buongiorno, entri pure. In quali momenti della giornata nota che il fastidio si accentua?',
+        hint: 'Tende a peggiorare verso sera, soprattutto dopo il lavoro.',
       },
       {
-        reply: 'Interesting. It could be stress-related or triggered by mild seasonal allergies.',
-        hint: 'I suspected that too. Is there a treatment that will not cause drowsiness?',
+        reply: 'Interessante. Potrebbe dipendere da stress oppure da una lieve allergia stagionale.',
+        hint: 'Lo sospettavo anch’io. Esiste una terapia che non provochi sonnolenza?',
       },
       {
-        reply: 'Certainly—we can prescribe a gentle, non-drowsy second-generation antihistamine.',
-        hint: 'Great! Would I also need a referral if we decide on further tests?',
+        reply: 'Certamente, possiamo prescrivere un antistaminico leggero di nuova generazione.',
+        hint: 'Ottimo! Serve anche un’impegnativa se decidiamo di fare altri esami?',
       },
       {
-        reply: 'I will prepare a referral just in case. Come back for a checkup if symptoms persist.',
-        hint: 'Thank you very much for explaining everything so clearly.',
+        reply: 'Preparo subito l’impegnativa per sicurezza. Torni a controllo se i sintomi dovessero persistere.',
+        hint: 'La ringrazio molto per avermi spiegato tutto con tanta chiarezza.',
       },
     ],
   },
   meeting: {
     beginner: [
       {
-        reply: 'Hi! Nice to meet you, I am Alex! What is your name?',
-        hint: 'Nice to meet you! My name is Sara and I am learning English.',
+        reply: 'Ciao! Piacere di conoscerti, io sono Marco! Come ti chiami?',
+        hint: 'Piacere! Mi chiamo Sara e sto imparando l’italiano.',
       },
       {
-        reply: 'That is awesome—you already speak well! Where are you from?',
-        hint: 'I am from Morocco, and I live nearby.',
+        reply: 'Fantastico, parli già molto bene! Di dove sei?',
+        hint: 'Vengo dal Marocco e abito qui vicino.',
       },
       {
-        reply: 'Wonderful! What do you usually enjoy doing on weekends?',
-        hint: 'I like walking in the park and grabbing coffee with friends.',
+        reply: 'Meraviglioso! Che cosa ti piace fare di solito nel fine settimana?',
+        hint: 'Mi piace passeggiare al parco e prendere un caffè con gli amici.',
       },
       {
-        reply: 'I love coffee too! It was really great chatting with you today.',
-        hint: 'Same here! See you soon, Alex!',
+        reply: 'Anch’io adoro il caffè! È stato davvero bello chiacchierare con te oggi.',
+        hint: 'Anche per me! A presto, Marco!',
       },
     ],
     intermediate: [
       {
-        reply: 'Hey! I do not think we have met yet—I am Alex. How do you know everyone here?',
-        hint: 'Hi Alex! I work in the same office as Sam.',
+        reply: 'Ciao! Non credo ci siamo ancora presentati: sono Marco. Come conosci le persone qui?',
+        hint: 'Ciao Marco! Lavoro nello stesso ufficio di Matteo.',
       },
       {
-        reply: 'Oh nice, Sam is a great friend! Have you lived in this city for long?',
-        hint: 'Only a few months—I am still discovering the best spots around town.',
+        reply: 'Ah, Matteo è un grande amico! Abiti in questa città da molto tempo?',
+        hint: 'Solo da pochi mesi, sto ancora scoprendo i posti migliori.',
       },
       {
-        reply: 'I can recommend some awesome local cafés nearby. What kind of food do you like?',
-        hint: 'I love Mediterranean food and cozy coffee shops!',
+        reply: 'Posso consigliarti qualche ottimo bar qui vicino. Che tipo di cucina preferisci?',
+        hint: 'Adoro la cucina mediterranea e i locali accoglienti!',
       },
       {
-        reply: 'Let me share my top three favorite spots! We should definitely stay in touch.',
-        hint: 'Sounds great, let us grab coffee next week!',
+        reply: 'Ti mando i miei tre posti preferiti! Dovremmo proprio restare in contatto.',
+        hint: 'Ottima idea, prendiamoci un caffè la prossima settimana!',
       },
     ],
     advanced: [
       {
-        reply: 'Hey! Great getting a chance to chat. What has been the highlight of your week so far?',
-        hint: 'Definitely a photography exhibition I visited yesterday afternoon.',
+        reply: 'Ciao! È un piacere scambiare due parole. Qual è stato il momento più bello della tua settimana?',
+        hint: 'Sicuramente una mostra di fotografia che ho visitato ieri pomeriggio.',
       },
       {
-        reply: 'No way, I love photography too! How did you get into it?',
-        hint: 'I started while traveling and trying to capture cities through everyday portraits.',
+        reply: 'Ma dai, anch’io amo la fotografia! Come ti sei avvicinato a questa passione?',
+        hint: 'Ho iniziato viaggiando e cercando di raccontare le città attraverso i ritratti.',
       },
       {
-        reply: 'What an authentic perspective! Sounds like we share quite a few creative interests.',
-        hint: 'True! I have been hoping to meet more creative people around town.',
+        reply: 'Che sguardo autentico! Mi sa che condividiamo parecchi interessi creativi.',
+        hint: 'Vero! Spero proprio di conoscere altre persone appassionate qui in città.',
       },
       {
-        reply: 'Count me in—let us grab coffee next week and swap travel stories!',
-        hint: 'Love that idea! Here is my contact info.',
+        reply: 'Contaci: prendiamoci un caffè la settimana prossima e raccontiamoci un po’ di viaggi!',
+        hint: 'Mi piace moltissimo l’idea! Ecco il mio contatto.',
       },
     ],
   },
@@ -669,10 +649,10 @@ function extractKnowledgeQuery(message: string): string {
   const cleaned = message
     .replace(/[.!?]+$/g, '')
     .replace(
-      /^(what is|what are|who is|who was|who were|tell me about|explain|can you explain|do you know about|what do you know about|define|meaning of|let us talk about|let's talk about|i want to talk about|how does|why does|why is)\s+/i,
+      /^(che cos'è|cos'è|che cosa sono|cosa sono|chi è|chi era|parlami di|spiegami|puoi spiegarmi|sai qualcosa su|cosa sai su|che significa|definizione di|parliamo di|vorrei parlare di|come funziona|perché|what is|who is|tell me about|explain)\s+/i,
       ''
     )
-    .replace(/^(the|a|an)\s+/i, '')
+    .replace(/^(il|lo|la|i|gli|le|l'|un|uno|una|the|a|an)\s+/i, '')
     .trim();
   return cleaned.split(/\s+/).slice(0, 6).join(' ');
 }
@@ -680,7 +660,7 @@ function extractKnowledgeQuery(message: string): string {
 async function fetchEncyclopedicKnowledge(userMessage: string): Promise<EncyclopedicFact | null> {
   const trimmed = userMessage.trim();
   if (!trimmed || trimmed.length < 4) return null;
-  if (/^(hi|hello|hey|good morning|good afternoon|good evening|thanks|thank you|bye|yes|no|ok|okay)[\s!.,?]*$/i.test(trimmed)) {
+  if (/^(ciao|salve|buongiorno|buonasera|grazie|arrivederci|a presto|sì|si|no|ok|va bene|hi|hello|thanks)[\s!.,?]*$/i.test(trimmed)) {
     return null;
   }
   const query = extractKnowledgeQuery(trimmed);
@@ -703,9 +683,9 @@ async function fetchEncyclopedicKnowledge(userMessage: string): Promise<Encyclop
     }
   }
 
-  // 2. Direct Wikipedia Search + Summary API (CORS origin=*)
+  // 2. Direct Italian Wikipedia Search + Summary API (CORS origin=*)
   try {
-    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
+    const searchUrl = `https://it.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
       query
     )}&format=json&srlimit=1&origin=*`;
     const searchRes = await fetch(searchUrl, { signal: AbortSignal.timeout(2000) });
@@ -716,7 +696,7 @@ async function fetchEncyclopedicKnowledge(userMessage: string): Promise<Encyclop
     const topTitle = searchData.query?.search?.[0]?.title?.trim();
     if (!topTitle) return null;
 
-    const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(
+    const summaryUrl = `https://it.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(
       topTitle.replace(/\s+/g, '_')
     )}`;
     const sumRes = await fetch(summaryUrl, { signal: AbortSignal.timeout(2000) });
@@ -728,14 +708,32 @@ async function fetchEncyclopedicKnowledge(userMessage: string): Promise<Encyclop
     };
     if (sumData.type === 'disambiguation' || !sumData.extract) return null;
 
-    const sentences = sumData.extract.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/);
+    const cleanedExtract = sumData.extract
+      .replace(/\s*\([^)]{10,}\)/g, '')
+      .replace(/,\s*(?:il cui nome completo è|in arabo|in greco|in latino)\s+[^,]+(?:,\s*in arabo\s+[^,]+)?/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const sentences = cleanedExtract.split(/(?<=[.!?])\s+/);
     let fact = sentences[0] || '';
     if (fact.length < 90 && sentences[1] && fact.length + sentences[1].length + 1 <= 240) {
       fact = `${fact} ${sentences[1]}`.trim();
     }
     if (fact.length > 240) {
       const clauses = fact.split(/[,;]\s+/);
-      fact = clauses[0] ? `${clauses[0].replace(/[.!?]+$/, '')}.` : fact.slice(0, 237).replace(/\s+\S*$/, '') + '.';
+      let built = '';
+      for (const clause of clauses) {
+        const next = built ? `${built}, ${clause}` : clause;
+        if (next.length <= 238) {
+          built = next;
+        } else {
+          break;
+        }
+      }
+      if (built.length >= 45) {
+        fact = `${built.replace(/[.!?]+$/, '')}.`;
+      } else {
+        fact = `${fact.slice(0, 237).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, '')}.`;
+      }
     }
     return fact ? { title: sumData.title || topTitle, fact } : null;
   } catch {
@@ -746,341 +744,372 @@ async function fetchEncyclopedicKnowledge(userMessage: string): Promise<Encyclop
 function buildLocalCoachReply(
   scenarioId: ScenarioId,
   level: ProficiencyLevel,
-  history: Array<{ sender: 'user' | 'alex'; text: string }>,
+  history: Array<{ sender: 'user' | 'marco'; text: string }>,
   userMessage: string,
   encyclopedicFact?: EncyclopedicFact | null
 ): KeylessChatResult {
-  const analysis = analyzeEnglishMessage(userMessage);
+  const analysis = analyzeItalianMessage(userMessage);
   const lower = userMessage.toLowerCase().trim();
   const turns = SCENARIO_TURNS[scenarioId]?.[level] || SCENARIO_TURNS.conversation.beginner;
-  const recentAlexTexts = new Set(
-    history.filter((m) => m.sender === 'alex').map((m) => m.text.trim())
+  const recentMarcoTexts = new Set(
+    history.filter((m) => m.sender === 'marco').map((m) => m.text.trim())
   );
 
   const pickFresh = (candidates: TurnReply[]): TurnReply => {
-    const unused = candidates.find((c) => !recentAlexTexts.has(c.reply.trim()));
+    const unused = candidates.find((c) => !recentMarcoTexts.has(c.reply.trim()));
     return unused || candidates[0];
   };
 
   let selected: TurnReply | null = null;
 
   const isSpecificFactualQuery =
-    /^(what|who|explain|define|tell me about|how does|why does|why is)\b/i.test(lower) ||
-    /\b(pillars of|history of|theory of)\b/i.test(lower);
+    /^(che cos'è|cos'è|che cosa|chi è|chi era|spiegami|parlami di|definisci|come funziona|perché|what|who|explain)\b/i.test(
+      lower
+    ) || /\b(pilastri dell|storia di|storia dell|teoria di|teoria dell)\b/i.test(lower);
 
   if (
     isSpecificFactualQuery &&
     encyclopedicFact?.fact &&
-    !/\b(how are you|who are you|where are you from|what do you do|what time)\b/i.test(lower)
+    !/\b(come stai|chi sei|di dove sei|che lavoro fai|che ore sono)\b/i.test(lower)
   ) {
     selected = {
-      reply: `${encyclopedicFact.fact} What interests you most about ${encyclopedicFact.title}?`,
-      hint: `I find ${encyclopedicFact.title} really fascinating—can we talk more about it?`,
+      reply: `${encyclopedicFact.fact} Che cosa ti incuriosisce di più riguardo a ${encyclopedicFact.title}?`,
+      hint: `Trovo ${encyclopedicFact.title} molto affascinante: possiamo approfondirlo insieme?`,
     };
   }
 
-  // 1. Direct language help / questions
-  if (!selected && /\b(how do you say|what does .* mean|what is the meaning|mean in english)\b/.test(lower)) {
+  // 1. Direct language help
+  if (!selected && /\b(come si dice|che significa|che vuol dire|cosa significa|in italiano)\b/.test(lower)) {
     selected = pickFresh([
       {
-        reply: 'Great question! In everyday English, keeping it simple and natural works best. Want to try putting that word into a short sentence?',
-        hint: 'Yes! Let me try writing a short example sentence.',
+        reply: 'Ottima domanda! Nell’italiano di tutti i giorni funziona benissimo essere semplici e chiari. Vuoi provare a usarla in una breve frase?',
+        hint: 'Sì! Provo subito a scrivere una frase di esempio.',
       },
       {
-        reply: 'Happy to help! You can also tap the Translate button on any message to see the exact meaning in your own language. Want another example?',
-        hint: 'Thanks Alex, now let me try using it myself!',
+        reply: 'Volentieri! Puoi anche toccare il pulsante di traduzione su ogni messaggio per vedere il significato nella tua lingua. Vuoi un altro esempio?',
+        hint: 'Grazie Marco, ora provo a usarla da solo!',
       },
     ]);
-  } else if (/\b(don't understand|do not understand|speak slower|slow down|repeat|too fast|difficult|help me)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(non capisco|non ho capito|più piano|piu piano|ripeti|troppo veloce|difficile|aiutami)\b/.test(lower)
+  ) {
     selected = pickFresh([
       {
-        reply: 'No problem at all—let us slow down! I will use shorter, simpler words. What do you enjoy doing every day?',
-        hint: 'Thanks! Every day I work and practice a little English.',
+        reply: 'Nessun problema, rallentiamo pure! Userò parole più brevi e semplici. Che cosa ti piace fare ogni giorno?',
+        hint: 'Grazie! Ogni giorno lavoro e pratico un po’ di italiano.',
       },
       {
-        reply: 'Take your time—you are doing great! Would you like to practice with short, easy questions?',
-        hint: 'Yes please, short and simple sentences help me a lot.',
+        reply: 'Prenditi tutto il tempo che serve, stai andando bene! Vuoi esercitarti con domande brevi e facili?',
+        hint: 'Sì grazie, le frasi brevi e semplici mi aiutano molto.',
       },
     ]);
-  } else if (/\b(how are you|how's it going|how are things|how you doing|what's up|whats up)\b/.test(lower)) {
+  } else if (!selected && /\b(come stai|come va|tutto bene|come procedi|che si dice)\b/.test(lower)) {
     selected = pickFresh([
       {
-        reply: 'I am doing great, thanks for asking! Today has been really productive. How are you feeling and how is your day going?',
-        hint: 'I am doing well too, thanks! Today is a good day.',
+        reply: 'Sto molto bene, grazie per avermelo chiesto! Oggi è una giornata davvero produttiva. Tu come stai e come va la tua giornata?',
+        hint: 'Anch’io sto bene, grazie! Oggi è una bella giornata.',
       },
       {
-        reply: 'Everything is going awesome, thank you! I always enjoy practicing English with you. What have you done today so far?',
-        hint: 'Today I had coffee and now I am practicing English.',
+        reply: 'Tutto alla grande, grazie! È sempre un piacere fare pratica di italiano con te. Che cosa hai fatto finora oggi?',
+        hint: 'Oggi ho preso un caffè e adesso sto praticando italiano.',
       },
     ]);
-  } else if (/\b(who are you|where do you live|where are you from|what do you do|how old|about you|and you)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(chi sei|dove abiti|di dove sei|che lavoro fai|quanti anni|e tu|parlami di te)\b/.test(lower)
+  ) {
     selected = pickFresh([
       {
-        reply: 'I am Alex, your friendly English tutor! I love coffee, travel, and helping learners speak confidently. Which city do you live in right now?',
-        hint: 'I live in Casablanca, and I would love to travel more!',
+        reply: 'Sono Marco, il tuo tutor di italiano! Amo il caffè, i viaggi, la scienza e aiutare gli studenti a parlare con sicurezza. Tu in quale città vivi?',
+        hint: 'Vivo a Casablanca e mi piacerebbe viaggiare di più!',
       },
       {
-        reply: 'In my free time I enjoy cooking, listening to music, and reading. What hobbies make you happiest?',
-        hint: 'I also love music and spending time outdoors!',
+        reply: 'Nel tempo libero mi piace cucinare, leggere libri di storia e ascoltare musica. Quali passioni ti rendono più felice?',
+        hint: 'Anche a me piace la musica e stare all’aria aperta!',
       },
     ]);
-  } else if (/\bmy name is\b|\bi am ([A-Z][a-z]+)\b/.test(userMessage)) {
-    const nameMatch = userMessage.match(/(?:my name is|i'm|i am)\s+([A-Za-z'-]{2,20})/i);
+  } else if (!selected && /\bmi chiamo\b|\bsono ([A-Z][a-z]+)\b/.test(userMessage)) {
+    const nameMatch = userMessage.match(/(?:mi chiamo|sono)\s+([A-Za-zÀ-ÿ'-]{2,20})/i);
     const extractedName =
-      nameMatch && !/happy|tired|fine|good|great|sad|ready|learning|from|here/i.test(nameMatch[1])
+      nameMatch && !/felice|stanco|bene|pronto|qui|italiano|studente/i.test(nameMatch[1])
         ? nameMatch[1]
         : '';
     selected = {
       reply: extractedName
-        ? `Nice to meet you, ${extractedName}! What a great name. How long have you been learning English?`
-        : 'Nice to meet you! How long have you been practicing English?',
-      hint: 'Nice to meet you too! I have been learning English for a few months.',
+        ? `Piacere di conoscerti, ${extractedName}! Che bel nome. Da quanto tempo studi l’italiano?`
+        : 'Piacere di conoscerti! Da quanto tempo pratichi l’italiano?',
+      hint: 'Piacere mio! Studio italiano da qualche mese.',
     };
-  } else if (/\b(i am from|i'm from|i come from|i live in)\b/.test(lower)) {
+  } else if (!selected && /\b(sono di|vengo da|abito a|vivo a)\b/.test(lower)) {
     selected = pickFresh([
       {
-        reply: 'Oh awesome, that is a wonderful place! Have you visited any English-speaking countries yet, or is there somewhere on your wish list?',
-        hint: 'I would love to visit London or New York next year!',
+        reply: 'Che bel posto! Hai già visitato qualche città italiana oppure ce n’è una che sogni di vedere?',
+        hint: 'Mi piacerebbe tantissimo visitare Firenze o Roma l’anno prossimo!',
       },
     ]);
-  } else if (/\b(tired|exhausted|sleepy|stressed|bad|sad|sick)\b/.test(lower)) {
+  } else if (!selected && /\b(stanco|stanca|esausto|stressato|triste|male|malato|malata)\b/.test(lower)) {
     selected = pickFresh([
       {
-        reply: 'I hear you—we all have days like that! Make sure you get some rest soon. Did you have a busy day today?',
-        hint: 'Yes, it was a long day, so now I just want to relax.',
+        reply: 'Ti capisco bene, capita a tutti di avere giornate pesanti! Cerca di riposarti appena puoi. Hai avuto molto da fare oggi?',
+        hint: 'Sì, è stata una giornata lunga, ora voglio solo rilassarmi.',
       },
       {
-        reply: 'Sorry to hear that! I hope you recharge soon. What usually helps you unwind after a tough day?',
-        hint: 'I usually drink warm tea and listen to calm music.',
+        reply: 'Mi dispiace! Spero che ti riprenda presto. Che cosa ti aiuta di solito a staccare la spina?',
+        hint: 'Di solito bevo una tisana calda e ascolto musica rilassante.',
       },
     ]);
-  } else if (/\b(happy|glad|excited|good|great|awesome|wonderful|fantastic|fine)\b/.test(lower)) {
+  } else if (!selected && /\b(felice|contento|contenta|bene|benissimo|fantastico|meraviglioso|ottimo)\b/.test(lower)) {
     selected = pickFresh([
       {
-        reply: 'That is great to hear! Keeping a positive mood makes speaking English even easier. What has been the best part of your day?',
-        hint: 'I caught up with friends and learned some new English words!',
-      },
-    ]);
-  } else if (/\b(coffee|tea|cafe|pizza|food|eat|drink|water|restaurant|dinner|lunch|breakfast|hungry|thirsty|cook)\b/.test(lower)) {
-    selected = pickFresh([
-      {
-        reply: 'Delicious choice! Good food and coffee always start great conversations. What is your absolute favorite meal to eat or cook?',
-        hint: 'I love grilled chicken, fresh salads, and homemade pasta!',
-      },
-      {
-        reply: 'Now I am getting hungry too! Do you prefer grabbing coffee at a café or making it at home?',
-        hint: 'I prefer sitting at a cozy café with friends.',
-      },
-    ]);
-  } else if (/\b(weather|rain|sunny|hot|cold|time is it|what time)\b/.test(lower)) {
-    selected = pickFresh([
-      {
-        reply: 'The weather feels really pleasant here today—great for a walk outside! Is it warm or cool where you are right now?',
-        hint: 'It is sunny and comfortable here today.',
+        reply: 'Che bella notizia! Avere buon umore rende ancora più naturale parlare italiano. Qual è stato il momento più bello della giornata?',
+        hint: 'Ho visto alcuni amici e ho imparato parole nuove in italiano!',
       },
     ]);
   } else if (
-    /\b(airport|passport|ticket|luggage|suitcase|flight|plane|train|station|hotel|room|vacation|trip|travel|london|new york|usa|uk)\b/.test(
+    !selected &&
+    /\b(caffè|caffe|tè|te|bar|pizza|pasta|cibo|mangiare|bere|acqua|ristorante|cena|pranzo|colazione|fame|sete|cucinare)\b/.test(
       lower
     )
   ) {
     selected = pickFresh([
       {
-        reply: 'Sounds like an exciting trip! Do you usually travel light with just a carry-on, or do you check a big suitcase?',
-        hint: 'I usually travel light with only a small carry-on bag.',
+        reply: 'Ottima scelta! Il buon cibo e un buon caffè aprono sempre splendide conversazioni. Qual è il tuo piatto preferito da mangiare o cucinare?',
+        hint: 'Adoro la pasta fatta in casa, le insalate fresche e la pizza!',
       },
       {
-        reply: 'Great destination! Have you checked your departure time and boarding gate number yet?',
-        hint: 'Yes, my flight departs at ten from Gate 12.',
+        reply: 'Adesso mi viene fame anche a me! Preferisci prendere il caffè al bar oppure prepararlo a casa con la moka?',
+        hint: 'Preferisco sedermi in un bar accogliente con gli amici.',
       },
     ]);
-  } else if (/\b(headache|fever|cough|throat|pain|hurt|stomach|medicine|pharmacy|doctor|clinic|symptoms)\b/.test(lower)) {
+  } else if (!selected && /\b(meteo|tempo|piove|sole|caldo|freddo|che ore|orario)\b/.test(lower)) {
     selected = pickFresh([
       {
-        reply: 'I understand. How long have you had those symptoms, and have you taken any medicine yet?',
-        hint: 'It started last night, and I have not taken anything yet.',
-      },
-      {
-        reply: 'Be sure to drink plenty of water and rest. Should we practice what to say at the pharmacy next?',
-        hint: 'Yes, tell me how to ask for pain medicine politely.',
+        reply: 'Qui oggi il tempo è davvero piacevole, ideale per una passeggiata! Lì da te fa caldo o fresco adesso?',
+        hint: 'Qui oggi c’è il sole e si sta benissimo.',
       },
     ]);
-  } else if (/\b(work|office|meeting|project|coworker|boss|email|job|study|school|university|exam)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(aeroporto|passaporto|biglietto|bagaglio|valigia|volo|aereo|treno|stazione|hotel|albergo|vacanza|viaggio|roma|milano|firenze|venezia|italia)\b/.test(
+      lower
+    )
+  ) {
     selected = pickFresh([
       {
-        reply: 'Sounds like you are staying focused! What is your biggest priority at work or school this week?',
-        hint: 'I need to finish a presentation for tomorrow’s meeting.',
+        reply: 'Sembra un viaggio davvero entusiasmante! Di solito viaggi leggero con il bagaglio a mano oppure imbarchi una valigia grande?',
+        hint: 'Di solito viaggio leggero con un solo bagaglio a mano.',
       },
       {
-        reply: 'Great mindset! Good communication helps everything move faster. Do you enjoy collaborating with your team?',
-        hint: 'Yes, I love working with my team and learning new skills.',
+        reply: 'Destinazione splendida! Hai già controllato l’orario di partenza e il numero del gate?',
+        hint: 'Sì, il mio volo parte alle dieci dal Gate 12.',
       },
     ]);
-  } else if (/\b(music|movie|movies|film|sport|football|soccer|basketball|tennis|game|games|book|read|friends|family|home|weekend|gym|workout|exercise|run|running|swim)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(mal di testa|febbre|tosse|gola|dolore|stomaco|medicina|farmaco|farmacia|medico|dottore|clinica|sintomi)\b/.test(
+      lower
+    )
+  ) {
     selected = pickFresh([
       {
-        reply: 'That sounds awesome—it is such a fun way to spend your time! How often do you usually do it?',
-        hint: 'I try to do it every week whenever I have free time.',
+        reply: 'Capisco. Da quanto tempo avverti questi sintomi e hai già preso qualche medicinale?',
+        hint: 'È iniziato ieri sera e non ho ancora preso nulla.',
       },
       {
-        reply: 'I love that too! What is your favorite thing about it, or who do you usually enjoy it with?',
-        hint: 'I usually do it with my friends, and we always have a great time.',
+        reply: 'Ricorda di bere molta acqua e riposare. Vuoi provare a simulare cosa dire in farmacia adesso?',
+        hint: 'Sì, dimmi come chiedere gentilmente un analgesico.',
       },
     ]);
-  } else if (/\b(car|cars|drive|driving|bus|taxi|bike|motorcycle|road|traffic)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(lavoro|ufficio|riunione|progetto|collega|capo|email|mestiere|studio|scuola|università|esame)\b/.test(lower)
+  ) {
     selected = pickFresh([
       {
-        reply: 'Getting around easily makes such a difference! Do you enjoy driving yourself, or do you prefer taking public transport?',
-        hint: 'I prefer driving when the traffic is not too bad.',
+        reply: 'Si vede che sei molto concentrato! Qual è la tua priorità più importante sul lavoro o nello studio questa settimana?',
+        hint: 'Devo completare una presentazione per la riunione di domani.',
+      },
+      {
+        reply: 'Ottimo spirito! Una buona comunicazione fa andare tutto più liscio. Ti piace collaborare in squadra?',
+        hint: 'Sì, mi piace lavorare in team e imparare competenze nuove.',
       },
     ]);
-  } else if (/\b(islam|muslim|quran|ramadan|eid|mosque|prophet|hadith|halal|fasting|zakat|prayer|pray)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(musica|film|cinema|sport|calcio|basket|tennis|gioco|giochi|libro|libri|leggere|amici|famiglia|casa|palestra|corsa|nuoto)\b/.test(
+      lower
+    )
+  ) {
     selected = pickFresh([
       {
-        reply: 'Islam emphasizes compassion, honesty, daily prayer, charity, and lifelong learning—values that resonate deeply across communities worldwide. Which aspect or tradition would you like to discuss in English?',
-        hint: 'I would like to talk about the meaning of Ramadan and community spirit.',
+        reply: 'Bellissimo, è un modo fantastico di trascorrere il tempo! Quanto spesso riesci a dedicarviti?',
+        hint: 'Cerco di farlo ogni settimana appena ho un po’ di tempo libero.',
       },
       {
-        reply: 'Faith and spiritual traditions bring people together through gratitude, reflection, and kindness. How do you enjoy celebrating special religious occasions with your family?',
-        hint: 'During Eid, we gather with family, share meals, and help people in need.',
+        reply: 'Piace molto anche a me! Che cosa ti appassiona di più in questo, o con chi lo condividi di solito?',
+        hint: 'Di solito lo faccio con gli amici e ci divertiamo sempre molto.',
       },
     ]);
-  } else if (/\b(religion|religions|faith|christian|christianity|bible|jesus|jewish|judaism|torah|buddhism|buddhist|hindu|hinduism|god|spiritual|spirituality|interfaith)\b/.test(lower)) {
+  } else if (!selected && /\b(auto|macchina|macchine|guidare|autobus|taxi|bici|bicicletta|moto|traffico|strada)\b/.test(lower)) {
     selected = pickFresh([
       {
-        reply: 'World religions share timeless principles like mercy, integrity, and caring for neighbors, while each tradition carries rich history and wisdom. What topic in faith or comparative religion interests you most?',
-        hint: 'I find it fascinating how different faiths share values like peace and charity.',
+        reply: 'Muoversi comodamente fa davvero la differenza! Preferisci guidare tu oppure usare i mezzi pubblici?',
+        hint: 'Preferisco guidare quando non c’è troppo traffico.',
       },
     ]);
-  } else if (/\b(science|physics|quantum|relativity|gravity|chemistry|atom|molecule|biology|dna|evolution|cell|space|universe|astronomy|galaxy|planet|planets|black hole|sun|moon|earth|climate|environment|math|mathematics)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(islam|musulmano|musulmana|musulmani|corano|ramadan|eid|moschea|profeta|halal|digiuno|preghiera|zakat)\b/.test(
+      lower
+    )
+  ) {
     selected = pickFresh([
       {
-        reply: 'Science helps us uncover how nature works, from tiny atoms and DNA all the way to distant galaxies! Which scientific discovery or mystery fascinates you the most?',
-        hint: 'I love learning about space, physics, and how the universe began.',
+        reply: 'L’Islam mette al centro valori come la compassione, l’onestà, la preghiera quotidiana, la carità e lo studio costante—principi profondamente rispettati nel mondo. Quale aspetto o tradizione vorresti raccontare in italiano?',
+        hint: 'Vorrei parlare del significato del Ramadan e della solidarietà familiare.',
       },
       {
-        reply: 'Understanding biology, physics, and climate science shapes our whole future. Do you enjoy reading or watching documentaries about scientific discoveries?',
-        hint: 'Yes, I love science documentaries because they explain complex ideas simply.',
+        reply: 'Le tradizioni spirituali uniscono le persone attraverso gratitudine, riflessione e generosità. Come festeggi le ricorrenze religiose con la tua famiglia?',
+        hint: 'Durante l’Eid ci riuniamo in famiglia, condividiamo i pasti e aiutiamo chi ha bisogno.',
       },
     ]);
-  } else if (/\b(culture|cultures|tradition|traditions|heritage|history|historical|civilization|morocco|moroccan|arab|amazigh|africa|asia|europe|museum|festival|customs|architecture)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(religione|religioni|fede|cristiano|cristianesimo|bibbia|gesù|ebraismo|ebreo|torah|buddismo|buddista|induismo|indù|dio|spirituale|spiritualità)\b/.test(
+      lower
+    )
+  ) {
     selected = pickFresh([
       {
-        reply: 'Exploring world cultures, history, and traditions opens a window into how societies grew through art, food, and hospitality. What part of your culture or history are you proudest to share?',
-        hint: 'I love sharing our warm hospitality, traditional cuisine, and rich history.',
+        reply: 'Le grandi religioni condividono principi universali come la misericordia, l’etica e la cura del prossimo, pur custodendo ciascuna storia e sapienza uniche. Quale tema legato alla fede ti incuriosisce di più?',
+        hint: 'Trovo affascinante come fedi diverse condividano valori come la pace e la carità.',
       },
     ]);
-  } else if (/\b(philosophy|philosopher|stoicism|ethics|wisdom|meaning of life|psychology|mind|mindset|mental|behavior|society|justice|law|politics|education)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(scienza|scienze|fisica|quantistica|relatività|gravità|chimica|atomo|molecola|biologia|dna|evoluzione|cellula|spazio|universo|astronomia|galassia|pianeta|pianeti|buco nero|sole|luna|terra|clima|ambiente|matematica)\b/.test(
+      lower
+    )
+  ) {
     selected = pickFresh([
       {
-        reply: 'Philosophy and psychology help us reflect on wisdom, ethics, and how we make sense of life and society. What thinker or big question has made you pause and reflect lately?',
-        hint: 'I have been thinking about how mindset and habits shape our happiness.',
+        reply: 'La scienza ci permette di capire come funziona la natura, dagli atomi e dal DNA fino alle galassie lontane! Quale scoperta o mistero scientifico ti affascina di più?',
+        hint: 'Mi appassiona molto studiare lo spazio, la fisica e l’origine dell’universo.',
+      },
+      {
+        reply: 'Conoscere biologia, fisica e scienze del clima aiuta a comprendere il nostro futuro. Ti piace leggere o guardare documentari scientifici?',
+        hint: 'Sì, adoro i documentari scientifici perché spiegano concetti complessi in modo semplice.',
       },
     ]);
-  } else if (/\b(art|arts|painting|poetry|poem|literature|novel|cinema|theater|photography|calligraphy|architecture|sculpture)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(cultura|culture|tradizione|tradizioni|patrimonio|storia|storico|civiltà|marocco|arabo|amazigh|africa|asia|europa|museo|festa|usanze|architettura)\b/.test(
+      lower
+    )
+  ) {
     selected = pickFresh([
       {
-        reply: 'Art, literature, and poetry capture human emotion across generations and languages in ways nothing else can. What kind of books, art, or cinema inspire you most?',
-        hint: 'I really enjoy thoughtful films and classic stories with strong characters.',
+        reply: 'Esplorare le culture del mondo, la storia e le tradizioni apre una finestra sull’arte, sulla cucina e sull’ospitalità dei popoli. Di quale aspetto della tua cultura vai più fiero?',
+        hint: 'Amo raccontare la nostra calorosa ospitalità, la cucina tradizionale e la nostra storia.',
       },
     ]);
-  } else if (/\b(economy|economics|finance|business|startup|entrepreneur|market|money|invest|investing|trade|leadership|career)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(filosofia|filosofo|stoicismo|etica|saggezza|senso della vita|psicologia|mente|mentalità|comportamento|società|giustizia|diritto|legge|politica|educazione)\b/.test(
+      lower
+    )
+  ) {
     selected = pickFresh([
       {
-        reply: 'Economics and entrepreneurship shape everyday opportunities, innovation, and global trade. Are you interested in building a business, investing, or learning business English?',
-        hint: 'I want to improve my business English and learn more about startups.',
+        reply: 'Filosofia e psicologia ci aiutano a riflettere sulla saggezza, sull’etica e su come diamo senso alla nostra vita. Quale pensatore o grande domanda ti ha fatto riflettere ultimamente?',
+        hint: 'Sto riflettendo su come le abitudini quotidiane influenzino la nostra serenità.',
       },
     ]);
-  } else if (/\b(phone|computer|laptop|app|internet|website|tech|technology|ai|artificial intelligence|robot|coding|programming|software|energy)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(arte|arti|pittura|poesia|poema|letteratura|romanzo|teatro|fotografia|calligrafia|scultura)\b/.test(lower)
+  ) {
     selected = pickFresh([
       {
-        reply: 'Technology and AI are transforming science, medicine, education, and daily communication faster than ever! How do you see technology changing your field?',
-        hint: 'It helps me work faster and learn new skills every single day.',
+        reply: 'Arte, letteratura e poesia catturano le emozioni umane attraverso i secoli e le lingue. Quale libro, opera d’arte o film ti ha ispirato di più?',
+        hint: 'Amo molto i film profondi e i romanzi con personaggi indimenticabili.',
       },
     ]);
-  } else if (/\b(shop|shopping|buy|bought|price|expensive|cheap|store|market|clothes|shoes)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(economia|finanza|business|azienda|startup|imprenditore|mercato|soldi|investire|commercio|leadership|carriera)\b/.test(
+      lower
+    )
+  ) {
     selected = pickFresh([
       {
-        reply: 'Nice! Do you enjoy shopping in local stores, or do you usually prefer ordering things online?',
-        hint: 'I like checking things out in person first before buying.',
+        reply: 'Economia e imprenditoria guidano le opportunità quotidiane, l’innovazione e gli scambi globali. Ti interessa avviare un’attività, investire o perfezionare l’italiano commerciale?',
+        hint: 'Voglio migliorare l’italiano lavorativo e capire meglio come nasce una startup.',
       },
     ]);
-  } else if (/\b(english|practice|practicing|learn|learning|speak|speaking|word|grammar|pronunciation|accent)\b/.test(lower)) {
+  } else if (
+    !selected &&
+    /\b(telefono|computer|portatile|app|internet|sito|tecnologia|ia|intelligenza artificiale|robot|codice|programmazione|software|energia)\b/.test(
+      lower
+    )
+  ) {
     selected = pickFresh([
       {
-        reply: 'You are doing great with your English! Feel free to talk with me about science, culture, faith, history, or daily life—what would you like to explore right now?',
-        hint: 'Let us talk about world cultures and everyday life in English!',
+        reply: 'Tecnologia e intelligenza artificiale stanno trasformando scienza, medicina, scuola e lavoro più velocemente che mai! Come vedi questo cambiamento nel tuo settore?',
+        hint: 'Mi aiuta a lavorare più velocemente e a imparare cose nuove ogni giorno.',
       },
     ]);
-  } else if (/\b(thank|thanks|see you|goodbye|bye|good night|goodnight)\b/.test(lower)) {
+  } else if (!selected && /\b(negozio|spesa|comprare|comprato|prezzo|costoso|economico|vestiti|scarpe)\b/.test(lower)) {
     selected = pickFresh([
       {
-        reply: 'You are very welcome! It has been great talking with you—feel free to keep chatting anytime. What else is on your mind?',
-        hint: 'Thanks Alex! Let us keep talking for a few more minutes.',
+        reply: 'Lo shopping in Italia è anche un momento sociale! Ti piace girare tra i negozi di persona oppure preferisci comprare online?',
+        hint: 'Preferisco andare nei negozi per vedere bene la qualità.',
       },
     ]);
-  } else if (/^(hi|hello|hey|good morning|good afternoon|good evening|salam)[\s!.,?]*$/i.test(lower)) {
-    selected = pickFresh([
-      {
-        reply: 'Hey! So glad you are here. We can talk about anything—daily life, science, culture, or faith. What is on your mind today?',
-        hint: 'Hi Alex! Everything is good—let us talk about something interesting.',
-      },
-    ]);
-  } else if (lower.includes('practice speaking english with you') && history.length === 0) {
-    selected = turns[0];
-  }
-
-  // Prefer live encyclopedic knowledge if available and no specific personal-intent handler matched above
-  if (!selected && encyclopedicFact?.fact) {
-    selected = {
-      reply: `${encyclopedicFact.fact} What interests you most about ${encyclopedicFact.title}?`,
-      hint: `I find ${encyclopedicFact.title} really fascinating—can we talk more about it?`,
-    };
-  }
-
-  // Keep topic continuity from the immediately preceding turns when the learner gives a short/brand/follow-up answer
-  if (!selected && history.length > 0) {
-    const prevContext = history
-      .slice(-2)
-      .map((m) => m.text.toLowerCase())
-      .join(' ');
-    if (/\b(car|cars|toyota|honda|ford|bmw|mercedes|drive|driving|vehicle)\b/.test(`${lower} ${prevContext}`)) {
+  } else if (!selected && /\b(ciao|salve|buongiorno|buonasera|ehi|eccomi)\b/.test(lower)) {
+    selected = pickFresh(turns);
+  } else if (!selected && history.length > 0 && lower.length <= 75) {
+    const lastUserPrev = [...history].reverse().find((m) => m.sender === 'user')?.text || '';
+    const lastMarcoPrev = [...history].reverse().find((m) => m.sender === 'marco')?.text || '';
+    const prevContext = `${lastUserPrev} ${lastMarcoPrev}`.toLowerCase();
+    if (/\b(auto|macchina|toyota|honda|ford|bmw|mercedes|vw|guida|guidare)\b/.test(prevContext)) {
       selected = pickFresh([
         {
-          reply: 'Nice choice—reliability really matters! Have you test-driven one yet, or looked at specific features you want?',
-          hint: 'Not yet, I am comparing fuel efficiency and prices first.',
+          reply: 'Ottima scelta, l’affidabilità conta davvero molto! L’hai già provata su strada oppure stai ancora valutando modelli e consumi?',
+          hint: 'Non ancora, sto confrontando consumi e prezzi prima di decidere.',
         },
         {
-          reply: 'That makes a lot of sense! Are you planning to buy it new or used?',
-          hint: 'I am leaning toward a reliable used model in good condition.',
+          reply: 'Ha perfettamente senso! Stai pensando di prenderla nuova oppure usata?',
+          hint: 'Sto valutando un ottimo usato garantito.',
         },
       ]);
-    } else if (/\b(food|eat|coffee|tea|dinner|lunch|breakfast|cook|cooking|restaurant|pizza)\b/.test(prevContext)) {
+    } else if (/\b(cibo|mangiare|caffè|tè|cena|pranzo|colazione|cucinare|ristorante|pizza|pasta)\b/.test(prevContext)) {
       selected = pickFresh([
         {
-          reply: 'Sounds tasty! Do you have it often, or is it more of a special treat?',
-          hint: 'I usually enjoy it on weekends with family or friends.',
+          reply: 'Suona delizioso! La mangi spesso oppure è più un piacere speciale del fine settimana?',
+          hint: 'Di solito me la godo nel fine settimana con famiglia o amici.',
         },
       ]);
-    } else if (/\b(work|office|job|meeting|project|study|school|exam)\b/.test(prevContext)) {
+    } else if (/\b(lavoro|ufficio|riunione|progetto|studio|scuola|esame)\b/.test(prevContext)) {
       selected = pickFresh([
         {
-          reply: 'Got it! How is that going for you so far—do you enjoy working on it?',
-          hint: 'Yes, it keeps me busy, and I am learning a lot.',
+          reply: 'Chiaro! Come sta procedendo finora: ti appassiona lavorare su questo progetto?',
+          hint: 'Sì, mi tiene impegnato e sto imparando tantissimo.',
         },
       ]);
-    } else if (/\b(trip|travel|flight|airport|hotel|vacation|visit)\b/.test(prevContext)) {
+    } else if (/\b(viaggio|volo|aeroporto|hotel|vacanza|visitare)\b/.test(prevContext)) {
       selected = pickFresh([
         {
-          reply: 'That sounds like a great plan! How many days are you hoping to stay?',
-          hint: 'Probably around a week so I have time to explore.',
+          reply: 'Sembra davvero un bel programma! Quanti giorni pensi di fermarti?',
+          hint: 'Probabilmente circa una settimana per visitare tutto con calma.',
         },
       ]);
-    } else if (/\b(sport|football|soccer|gym|workout|movie|music|book|game)\b/.test(prevContext)) {
+    } else if (/\b(sport|calcio|palestra|film|musica|libro|gioco)\b/.test(prevContext)) {
       selected = pickFresh([
         {
-          reply: 'Nice! What do you enjoy most about it?',
-          hint: 'I love relaxing and having fun without checking my phone.',
+          reply: 'Bello! Che cosa ti piace di più di questa attività?',
+          hint: 'Adoro rilassarmi e divertirmi staccando dal telefono.',
         },
       ]);
     }
@@ -1088,10 +1117,10 @@ function buildLocalCoachReply(
 
   if (!selected) {
     const trailingStop = new Set([
-      'a', 'an', 'the', 'is', 'are', 'was', 'were', 'it', 'its', 'to', 'of',
-      'in', 'on', 'at', 'for', 'with', 'and', 'or', 'but', 'because', 'so', 'that', 'this', 'my',
+      'il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'uno', 'una', 'è', 'sono', 'era', 'di',
+      'a', 'da', 'in', 'con', 'su', 'per', 'tra', 'fra', 'e', 'o', 'ma', 'perché', 'che', 'questo', 'questa', 'mio', 'mia',
     ]);
-    const words = (analysis.correctedEnglish || userMessage)
+    const words = (analysis.correctedItalian || userMessage)
       .replace(/[.!?]+$/g, '')
       .trim()
       .split(/\s+/)
@@ -1102,50 +1131,50 @@ function buildLocalCoachReply(
     const cleanSnippet = words.join(' ');
     const isQuestion =
       userMessage.trim().endsWith('?') ||
-      /^(what|why|how|when|where|who|can|could|do|did|is|are|will|would)\b/i.test(lower);
+      /^(che|cosa|perché|come|quando|dove|chi|puoi|potresti|è|sono|hai)\b/i.test(lower);
     if (isQuestion) {
       selected = pickFresh([
         {
-          reply: `Good question! What made you curious about "${cleanSnippet}"?`,
-          hint: 'I was curious because it comes up a lot in everyday English.',
+          reply: `Bella domanda! Che cosa ti ha incuriosito riguardo a "${cleanSnippet}"?`,
+          hint: 'Mi incuriosiva perché è un tema che ricorre spesso nella vita quotidiana.',
         },
         {
-          reply: 'That is a really thoughtful question! What is your own opinion on it?',
-          hint: 'I think it depends on the situation, to be honest.',
+          reply: 'È una domanda davvero stimolante! Qual è la tua opinione personale su questo punto?',
+          hint: 'Penso che dipenda molto dal contesto, a essere sincero.',
         },
       ]);
     } else {
       selected = pickFresh([
         {
-          reply: `That makes total sense! Tell me a bit more—what do you like most about it?`,
-          hint: 'Well, the best part for me is how practical it is.',
+          reply: 'Ha perfettamente senso! Raccontami qualcosa in più: che cosa apprezzi di più in questo?',
+          hint: 'Per me l’aspetto migliore è quanto sia pratico ogni giorno.',
         },
         {
-          reply: `I see what you mean! How did you get into "${cleanSnippet}"?`,
-          hint: 'Let me explain how it started for me.',
+          reply: `Capisco cosa intendi! Come hai iniziato a interessarti a "${cleanSnippet}"?`,
+          hint: 'Ti racconto volentieri com’è cominciato per me.',
         },
         {
-          reply: 'Got it, thanks for sharing! What are you planning to do next with that?',
-          hint: 'Next, I want to take it one step at a time.',
+          reply: 'Chiarissimo, grazie per averlo condiviso! Quale sarà il tuo prossimo passo?',
+          hint: 'Adesso voglio procedere un passo alla volta con costanza.',
         },
       ]);
     }
   }
 
   return {
-    replyEnglish: selected.reply,
+    replyItalian: selected.reply,
     hasMistake: analysis.hasMistake,
-    correctedEnglish: analysis.correctedEnglish,
+    correctedItalian: analysis.correctedItalian,
     explanation: analysis.explanation,
     suggestedNextReply: selected.hint,
-    engineLabel: 'Keyless English Coach',
+    engineLabel: 'Tutor Italiano Automatico',
   };
 }
 
 export async function generateKeylessChatReply(params: {
   scenarioId: ScenarioId;
   level: ProficiencyLevel;
-  history: Array<{ sender: 'user' | 'alex'; text: string }>;
+  history: Array<{ sender: 'user' | 'marco'; text: string }>;
   userMessage: string;
   targetLanguageName?: string;
 }): Promise<KeylessChatResult> {
@@ -1167,161 +1196,161 @@ const EXTRA_FREE_PHRASES: Record<ScenarioId, KeyPhrase[]> = {
   conversation: [
     {
       id: 'free-conv-1',
-      english: 'Could we speak a little slower, please?',
-      meaning: 'Please speak slightly more slowly so I can follow.',
-      usageNote: 'Polite way to keep the chat comfortable.',
+      italian: 'Potremmo parlare un po’ più lentamente, per favore?',
+      meaning: 'Parli leggermente più piano così posso seguire meglio.',
+      usageNote: 'Un modo cortese per mantenere la conversazione comoda.',
     },
     {
       id: 'free-conv-2',
-      english: 'I have been learning English for a few months.',
-      meaning: 'I started practicing English recently.',
-      usageNote: 'Sets expectations warmly right at the start.',
+      italian: 'Sto imparando l’italiano da qualche mese.',
+      meaning: 'Ho iniziato a praticare l’italiano da poco tempo.',
+      usageNote: 'Mette subito a proprio agio chi parla con te.',
     },
     {
       id: 'free-conv-3',
-      english: 'How do you say this word in English?',
-      meaning: 'What is the right English expression for this?',
-      usageNote: 'Perfect for expanding your vocabulary live.',
+      italian: 'Come si dice questa parola in italiano?',
+      meaning: 'Qual è il termine italiano giusto per questo concetto?',
+      usageNote: 'Perfetta per arricchire il vocabolario dal vivo.',
     },
     {
       id: 'free-conv-4',
-      english: 'I think that is a wonderful idea.',
-      meaning: 'I really like what you just suggested.',
-      usageNote: 'Natural phrase to show agreement and warmth.',
+      italian: 'Trovo che sia davvero un’ottima idea.',
+      meaning: 'Mi piace molto quello che hai appena proposto.',
+      usageNote: 'Espressione naturale per mostrare accordo e interesse.',
     },
     {
       id: 'free-conv-5',
-      english: 'Talk to you again very soon!',
-      meaning: 'Let us chat again in the near future!',
-      usageNote: 'Friendly everyday goodbye.',
+      italian: 'Ci sentiamo prestissimo, a presto!',
+      meaning: 'Parliamoci di nuovo molto presto!',
+      usageNote: 'Saluto amichevole di tutti i giorni.',
     },
   ],
   airport: [
     {
       id: 'free-air-1',
-      english: 'Where is passport control?',
-      meaning: 'Which direction do I go to show my passport?',
-      usageNote: 'Essential at international terminals.',
+      italian: 'Dov’è il controllo passaporti?',
+      meaning: 'In che direzione devo andare per mostrare il passaporto?',
+      usageNote: 'Indispensabile nei terminal internazionali.',
     },
     {
       id: 'free-air-2',
-      english: 'Can I bring this bag into the cabin?',
-      meaning: 'Is this allowed as carry-on luggage?',
-      usageNote: 'Ask at check-in before heading through security.',
+      italian: 'Posso portare questa borsa in cabina?',
+      meaning: 'È consentita come bagaglio a mano a bordo?',
+      usageNote: 'Chiedilo al check-in prima di andare ai controlli.',
     },
     {
       id: 'free-air-3',
-      english: 'Has the boarding gate changed?',
-      meaning: 'Is the flight still leaving from the same gate?',
-      usageNote: 'Always double-check departure boards near the gates.',
+      italian: 'È cambiato il gate d’imbarco?',
+      meaning: 'Il volo parte ancora dalla stessa uscita?',
+      usageNote: 'Ricontrolla sempre gli schermi vicino ai gate.',
     },
     {
       id: 'free-air-4',
-      english: 'Where can I pick up my baggage?',
-      meaning: 'Which carousel has luggage from my flight?',
-      usageNote: 'Key question right after landing.',
+      italian: 'Dove posso ritirare il mio bagaglio?',
+      meaning: 'Qual è il nastro delle valigie del mio volo?',
+      usageNote: 'Domanda chiave subito dopo l’atterraggio.',
     },
     {
       id: 'free-air-5',
-      english: 'Is there a train or bus to the city center?',
-      meaning: 'What is the easiest transport from the airport?',
-      usageNote: 'Useful as soon as you exit arrivals.',
+      italian: 'C’è un treno o un autobus per il centro?',
+      meaning: 'Qual è il mezzo più comodo dall’aeroporto alla città?',
+      usageNote: 'Utile appena esci dalla sala arrivi.',
     },
   ],
   work: [
     {
       id: 'free-work-1',
-      english: 'Can we hop on a quick call today?',
-      meaning: 'Do you have a few minutes for a short call?',
-      usageNote: 'Natural, friendly phrasing in modern workplaces.',
+      italian: 'Possiamo fare una chiamata veloce oggi?',
+      meaning: 'Hai qualche minuto per sentirci brevemente?',
+      usageNote: 'Formula naturale e cordiale negli uffici moderni.',
     },
     {
       id: 'free-work-2',
-      english: 'I will update you as soon as I hear back.',
-      meaning: 'Once I get news, I will message you right away.',
-      usageNote: 'Very common in professional emails and Slack.',
+      italian: 'Ti aggiorno appena ricevo una risposta.',
+      meaning: 'Non appena avrò novità ti scriverò subito.',
+      usageNote: 'Frequente nelle email di lavoro e in chat.',
     },
     {
       id: 'free-work-3',
-      english: 'I have already sent the revised document.',
-      meaning: 'The updated file is waiting in your inbox.',
-      usageNote: 'Clear confirmation that a task is complete.',
+      italian: 'Ho già inviato il documento aggiornato.',
+      meaning: 'Il file rivisto è già nella tua casella di posta.',
+      usageNote: 'Conferma chiara che un’attività è completata.',
     },
     {
       id: 'free-work-4',
-      english: 'What are our next action items?',
-      meaning: 'What tasks should we focus on next?',
-      usageNote: 'Great way to wrap up a productive meeting.',
+      italian: 'Quali sono i prossimi passi operativi?',
+      meaning: 'Su quali azioni dobbiamo concentrarci adesso?',
+      usageNote: 'Ottima per chiudere in modo ordinato una riunione.',
     },
     {
       id: 'free-work-5',
-      english: 'Thank you so much for your collaboration!',
-      meaning: 'I appreciate working together smoothly.',
-      usageNote: 'Warm closing with teammates and clients.',
+      italian: 'Grazie mille per la collaborazione!',
+      meaning: 'Apprezzo molto lavorare insieme con questa sintonia.',
+      usageNote: 'Chiusura calorosa con colleghi e clienti.',
     },
   ],
   doctor: [
     {
       id: 'free-doc-1',
-      english: 'I would like to book a medical appointment.',
-      meaning: 'I need to schedule a visit with a doctor.',
-      usageNote: 'Use this over the phone or at reception.',
+      italian: 'Vorrei prenotare una visita medica.',
+      meaning: 'Devo fissare un appuntamento con il dottore.',
+      usageNote: 'Usala al telefono oppure allo sportello accettazione.',
     },
     {
       id: 'free-doc-2',
-      english: 'I need a prescription for this medication.',
-      meaning: 'I need a doctor’s note to buy this medicine.',
-      usageNote: 'Required for many pharmacy treatments.',
+      italian: 'Mi serve la ricetta per questo farmaco.',
+      meaning: 'Ho bisogno della prescrizione medica per comprare la medicina.',
+      usageNote: 'Necessaria per molti medicinali in farmacia.',
     },
     {
       id: 'free-doc-3',
-      english: 'I barely slept because of the pain.',
-      meaning: 'The discomfort kept me awake overnight.',
-      usageNote: 'Helps your doctor judge symptom severity.',
+      italian: 'Non ho quasi dormito per il dolore.',
+      meaning: 'Il fastidio mi ha tenuto sveglio tutta la notte.',
+      usageNote: 'Aiuta il medico a valutare l’intensità del sintomo.',
     },
     {
       id: 'free-doc-4',
-      english: 'Is it safe to exercise while recovering?',
-      meaning: 'Can I keep working out during this treatment?',
-      usageNote: 'Smart question before leaving the clinic.',
+      italian: 'Posso fare attività fisica durante la cura?',
+      meaning: 'È sicuro allenarsi mentre assumo questa terapia?',
+      usageNote: 'Domanda utile prima di lasciare lo studio medico.',
     },
     {
       id: 'free-doc-5',
-      english: 'Where is the nearest open pharmacy?',
-      meaning: 'Which pharmacy is closest and open right now?',
-      usageNote: 'Handy right after receiving a prescription.',
+      italian: 'Qual è la farmacia aperta più vicina?',
+      meaning: 'Dove posso trovare subito una farmacia di turno?',
+      usageNote: 'Pratica subito dopo aver ricevuto la ricetta.',
     },
   ],
   meeting: [
     {
       id: 'free-meet-1',
-      english: 'How long have you lived in this city?',
-      meaning: 'How many months or years have you spent here?',
-      usageNote: 'Easy, warm question when meeting someone new.',
+      italian: 'Da quanto tempo vivi in questa città?',
+      meaning: 'Quanti mesi o anni hai trascorso qui?',
+      usageNote: 'Domanda semplice e calda per conoscere qualcuno.',
     },
     {
       id: 'free-meet-2',
-      english: 'Would you like to grab a coffee together?',
-      meaning: 'Want to go to a café for a drink and chat?',
-      usageNote: 'Simple, friendly invitation.',
+      italian: 'Ti andrebbe di prendere un caffè insieme?',
+      meaning: 'Vuoi andare al bar a bere qualcosa e chiacchierare?',
+      usageNote: 'Invito spontaneo e molto naturale.',
     },
     {
       id: 'free-meet-3',
-      english: 'What do you do for work or study?',
-      meaning: 'What field are you in?',
-      usageNote: 'Natural follow-up after introductions.',
+      italian: 'Di che cosa ti occupi nella vita?',
+      meaning: 'Che lavoro fai o che cosa studi?',
+      usageNote: 'Seguito naturale dopo le presentazioni iniziali.',
     },
     {
       id: 'free-meet-4',
-      english: 'I love traveling just as much as you do!',
-      meaning: 'We share the exact same passion for trips!',
-      usageNote: 'Instantly builds connection during small talk.',
+      italian: 'Amo viaggiare esattamente quanto te!',
+      meaning: 'Condividiamo la stessa passione per i viaggi!',
+      usageNote: 'Crea subito empatia durante la conversazione.',
     },
     {
       id: 'free-meet-5',
-      english: 'Let us stay connected on WhatsApp!',
-      meaning: 'Let us message soon and keep in touch!',
-      usageNote: 'Modern, casual way to exchange contacts.',
+      italian: 'Restiamo in contatto su WhatsApp!',
+      meaning: 'Scriviamoci presto per non perderci di vista!',
+      usageNote: 'Modo moderno e informale per scambiarsi il numero.',
     },
   ],
 };
@@ -1339,7 +1368,7 @@ function normalizeIsoCode(code: string): string {
   const clean = code.toLowerCase().trim();
   if (clean === 'darija') return 'ar';
   if (clean === 'zgh') return 'fr';
-  if (clean === 'en-simple') return 'en';
+  if (clean === 'it-simple') return 'it';
   if (clean.startsWith('custom:')) return '';
   return clean.split('-')[0];
 }
@@ -1349,7 +1378,7 @@ export async function translateKeylessText(
   targetLanguageCode: string,
   targetLanguageName: string
 ): Promise<string | null> {
-  const sourceLang = 'en';
+  const sourceLang = 'it';
   const isoTarget = normalizeIsoCode(targetLanguageCode);
   const trimmed = text.trim();
   if (!trimmed) return null;
@@ -1382,7 +1411,7 @@ export async function translateKeylessText(
       const avail = LM.availability ? await LM.availability() : 'available';
       if (avail !== 'no' && avail !== 'unavailable') {
         const session = await LM.create({
-          systemPrompt: `Translate the English text into ${targetLanguageName}. Return ONLY the translated text without quotes.`,
+          systemPrompt: `Translate the Italian text into ${targetLanguageName}. Return ONLY the translated text without quotes.`,
         });
         try {
           const out = (await session.prompt(trimmed)).trim();
@@ -1400,7 +1429,7 @@ export async function translateKeylessText(
   const isSpecialDialect =
     targetLanguageCode === 'darija' ||
     targetLanguageCode === 'zgh' ||
-    targetLanguageCode === 'en-simple' ||
+    targetLanguageCode === 'it-simple' ||
     targetLanguageCode.startsWith('custom:');
 
   if (isSpecialDialect) {
@@ -1414,7 +1443,7 @@ export async function translateKeylessText(
           messages: [
             {
               role: 'system',
-              content: `Translate the English text naturally into ${targetLanguageName}. Return ONLY the translated text.`,
+              content: `Translate the Italian text naturally into ${targetLanguageName}. Return ONLY the translated text.`,
             },
             { role: 'user', content: trimmed },
           ],
@@ -1431,11 +1460,11 @@ export async function translateKeylessText(
 
   // 4. Direct browser-side Google GTX (free, zero API key, instant)
   if (isoTarget) {
-    if (isoTarget === sourceLang && targetLanguageCode !== 'en-simple') {
+    if (isoTarget === sourceLang && targetLanguageCode !== 'it-simple') {
       return trimmed;
     }
     try {
-      const gtxUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${encodeURIComponent(
+      const gtxUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=it&tl=${encodeURIComponent(
         isoTarget
       )}&dt=t&q=${encodeURIComponent(trimmed)}`;
       const res = await fetch(gtxUrl, { signal: AbortSignal.timeout(5000) });
@@ -1457,7 +1486,7 @@ export async function translateKeylessText(
     try {
       const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
         trimmed.slice(0, 480)
-      )}&langpair=${encodeURIComponent(`en|${isoTarget}`)}`;
+      )}&langpair=${encodeURIComponent(`it|${isoTarget}`)}`;
       const res = await fetch(mmUrl, { signal: AbortSignal.timeout(5000) });
       if (res.ok) {
         const data = (await res.json()) as {
@@ -1485,7 +1514,7 @@ export async function translateKeylessText(
         messages: [
           {
             role: 'system',
-            content: `Translate the English text into ${targetLanguageName}. Return ONLY the translated text.`,
+            content: `Translate the Italian text into ${targetLanguageName}. Return ONLY the translated text.`,
           },
           { role: 'user', content: trimmed },
         ],

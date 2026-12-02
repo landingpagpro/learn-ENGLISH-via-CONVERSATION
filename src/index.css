@@ -3,7 +3,7 @@
 @layer base {
   :root {
     --font-sans: "Plus Jakarta Sans", "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+    --font-display: "Fraunces", "Plus Jakarta Sans", serif;
     --font-arabic: "IBM Plex Sans Arabic", "Plus Jakarta Sans", sans-serif;
   }
 
@@ -12,8 +12,8 @@
   #root {
     height: 100%;
     font-family: var(--font-sans);
-    background-color: #edf2f8;
-    color: #0f1b2d;
+    background-color: #ebf2ee;
+    color: #14221c;
     -webkit-tap-highlight-color: transparent;
   }
 }
@@ -26,12 +26,12 @@
   font-family: var(--font-arabic);
 }
 
-/* Crisp Oxford Slate & Cobalt dotted workspace canvas */
-.english-wallpaper {
-  background-color: #f6f8fc;
+/* Crisp Italian Cypress Green & Mist Sage-Ivory dotted workspace canvas */
+.italian-wallpaper {
+  background-color: #f5f8f6;
   background-image:
-    radial-gradient(rgba(27, 77, 142, 0.065) 1px, transparent 1px),
-    radial-gradient(rgba(15, 27, 45, 0.03) 1px, transparent 1px);
+    radial-gradient(rgba(15, 94, 75, 0.065) 1px, transparent 1px),
+    radial-gradient(rgba(20, 34, 28, 0.03) 1px, transparent 1px);
   background-size: 22px 22px;
   background-position: 0 0, 11px 11px;
 }
@@ -47,12 +47,12 @@
 }
 
 .chat-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(15, 27, 45, 0.16);
+  background-color: rgba(20, 34, 28, 0.16);
   border-radius: 9999px;
 }
 
 .chat-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(15, 27, 45, 0.28);
+  background-color: rgba(20, 34, 28, 0.28);
 }
 
 /* Safe area padding for iOS/Android mobile browsers */

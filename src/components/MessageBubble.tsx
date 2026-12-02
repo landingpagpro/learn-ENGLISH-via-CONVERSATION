@@ -99,7 +99,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   };
 
   return (
-    /* Force physical LTR alignment so User is on the RIGHT and Alex is on the LEFT */
+    /* Force physical LTR alignment so User is on the RIGHT and Marco is on the LEFT */
     <div dir="ltr" className={`flex w-full ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div
         className={`flex flex-col max-w-[88%] sm:max-w-[76%] md:max-w-[70%] ${
@@ -110,8 +110,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         <div
           className={`relative px-4 py-3 rounded-2xl border ${
             isUser
-              ? 'bg-[#1B4D8E] border-[#1B4D8E] text-white rounded-tr-[4px] shadow-[0_2px_6px_rgba(27,77,142,0.18)]'
-              : 'bg-white border-[#D5DFEC] text-[#0F1B2D] rounded-tl-[4px] shadow-[0_1px_3px_rgba(15,27,45,0.06)]'
+              ? 'bg-[#0F5E4B] border-[#0F5E4B] text-white rounded-tr-[4px] shadow-[0_2px_6px_rgba(15,94,75,0.18)]'
+              : 'bg-white border-[#D6E2DC] text-[#14221C] rounded-tl-[4px] shadow-[0_1px_3px_rgba(20,34,28,0.06)]'
           }`}
         >
           <p
@@ -121,18 +121,18 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             {message.text}
           </p>
 
-          {/* Translation revealed inside Alex's bubble */}
+          {/* Translation revealed inside Marco's bubble */}
           {!isUser && selectedLanguage && showTranslation && (
             <div
               dir={selectedLanguage.dir}
-              className={`mt-2.5 pt-2.5 border-t border-[#D5DFEC] text-[13.5px] leading-relaxed text-[#334663] ${
+              className={`mt-2.5 pt-2.5 border-t border-[#D6E2DC] text-[13.5px] leading-relaxed text-[#2F463D] ${
                 selectedLanguage.dir === 'rtl' ? 'font-arabic' : ''
               }`}
             >
               {isTranslating && !activeTranslation ? (
-                <span dir="ltr" className="inline-flex items-center gap-1.5 text-xs text-[#647690]">
-                  <Languages className="w-3.5 h-3.5 text-[#1B4D8E]" />
-                  <span>Translating to {selectedLanguage.name}</span>
+                <span dir="ltr" className="inline-flex items-center gap-1.5 text-xs text-[#61786E]">
+                  <Languages className="w-3.5 h-3.5 text-[#0F5E4B]" />
+                  <span>Traduzione in {selectedLanguage.name}</span>
                 </span>
               ) : (
                 activeTranslation
@@ -154,20 +154,20 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                       slow: false,
                     })
                   }
-                  className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
                     isPlayingMain
-                      ? 'bg-[#1B4D8E] text-white'
-                      : 'bg-[#EDF2F8] text-[#0F1B2D] hover:bg-[#E1E9F4]'
+                      ? 'bg-[#0F5E4B] text-white'
+                      : 'bg-[#EBF2EE] text-[#14221C] hover:bg-[#DCE9E2]'
                   }`}
                 >
                   {isLoadingMain ? (
-                    <Volume2 className="w-3.5 h-3.5 text-[#1B4D8E]" />
+                    <Volume2 className="w-3.5 h-3.5 text-[#0F5E4B]" />
                   ) : isPlayingMain ? (
                     <Square className="w-3 h-3 fill-current" />
                   ) : (
-                    <Volume2 className="w-3.5 h-3.5 text-[#1B4D8E]" />
+                    <Volume2 className="w-3.5 h-3.5 text-[#0F5E4B]" />
                   )}
-                  <span>{isPlayingMain ? 'Stop' : 'Listen'}</span>
+                  <span>{isPlayingMain ? 'Stop' : 'Ascolta'}</span>
                 </button>
 
                 {level !== 'beginner' && (
@@ -181,17 +181,17 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                         slow: true,
                       })
                     }
-                    title="Listen slowly"
-                    className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer ${
+                    title="Ascolta lentamente"
+                    className={`min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer ${
                       isPlayingSlow
-                        ? 'bg-[#1B4D8E] text-white'
-                        : 'bg-[#EDF2F8] text-[#4E607A] hover:bg-[#E1E9F4]'
+                        ? 'bg-[#0F5E4B] text-white'
+                        : 'bg-[#EBF2EE] text-[#475D54] hover:bg-[#DCE9E2]'
                     }`}
                   >
                     {isPlayingSlow ? (
                       <Square className="w-2.5 h-2.5 fill-current" />
                     ) : (
-                      <span>Slow</span>
+                      <span>Lento</span>
                     )}
                   </button>
                 )}
@@ -201,21 +201,21 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenLanguagePicker(message.id)}
-                    className="min-h-[34px] px-2.5 py-1 rounded-lg border border-[#D5DFEC] bg-[#EDF2F8] hover:bg-[#E1E9F4] text-[#4E607A] text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[#D6E2DC] bg-[#EBF2EE] hover:bg-[#DCE9E2] text-[#475D54] text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <Languages className="w-3.5 h-3.5 shrink-0 text-[#1B4D8E]" />
-                    <span>Choose translation language</span>
+                    <Languages className="w-3.5 h-3.5 shrink-0 text-[#0F5E4B]" />
+                    <span>Scegli lingua di traduzione</span>
                     <ChevronDown className="w-3 h-3 shrink-0" />
                   </button>
                 ) : (
-                  <div className="inline-flex items-center rounded-lg overflow-hidden border border-[#D5DFEC]">
+                  <div className="inline-flex items-center rounded-lg overflow-hidden border border-[#D6E2DC]">
                     <button
                       type="button"
                       onClick={handleToggleTranslation}
-                      className={`min-h-[34px] px-2.5 py-1 text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer ${
+                      className={`min-h-[36px] px-2.5 py-1 text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer ${
                         showTranslation
-                          ? 'bg-[#EBF2FC] text-[#1B4D8E]'
-                          : 'bg-[#EDF2F8] text-[#4E607A] hover:bg-[#E1E9F4]'
+                          ? 'bg-[#EAF5F1] text-[#0F5E4B]'
+                          : 'bg-[#EBF2EE] text-[#475D54] hover:bg-[#DCE9E2]'
                       }`}
                     >
                       <Languages className="w-3.5 h-3.5 shrink-0" />
@@ -226,9 +226,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenLanguagePicker(message.id)}
-                      title="Change translation language"
-                      aria-label="Change translation language"
-                      className="min-h-[34px] px-1.5 py-1 bg-[#E1E9F4] hover:bg-[#D3DFEE] text-[#4E607A] flex items-center gap-0.5 transition-colors border-l border-[#D5DFEC] cursor-pointer"
+                      title="Cambia lingua di traduzione"
+                      aria-label="Cambia lingua di traduzione"
+                      className="min-h-[36px] px-1.5 py-1 bg-[#DCE9E2] hover:bg-[#CDE0D6] text-[#475D54] flex items-center gap-0.5 transition-colors border-l border-[#D6E2DC] cursor-pointer"
                     >
                       <Globe className="w-3.5 h-3.5" />
                       <ChevronDown className="w-3 h-3" />
@@ -241,46 +241,46 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             )}
 
             <div className="flex items-center gap-1 ml-auto">
-              <span className={`text-[11px] tabular-nums ${isUser ? 'text-sky-100/85' : 'text-[#647690]'}`}>
+              <span className={`text-[11px] tabular-nums ${isUser ? 'text-[#D3ECE3]' : 'text-[#61786E]'}`}>
                 {message.timestamp}
               </span>
-              {isUser && <CheckCheck className="w-3.5 h-3.5 text-sky-200" />}
+              {isUser && <CheckCheck className="w-3.5 h-3.5 text-[#D3ECE3]" />}
             </div>
           </div>
         </div>
 
-        {/* English Correction & Tip Card (shown below user's message if Alex spotted a mistake) */}
+        {/* Italian Correction & Tip Card (shown below user's message if Marco spotted a mistake) */}
         {isUser && message.correction && (
-          <div className="mt-1.5 w-full bg-[#FFFDF8] border border-[#E7D8BA] rounded-2xl p-3.5 shadow-[0_1px_3px_rgba(15,27,45,0.05)]">
+          <div className="mt-1.5 w-full bg-[#FFFDF7] border border-[#D7E3CA] rounded-2xl p-3.5 shadow-[0_1px_3px_rgba(20,34,28,0.05)]">
             <div className="flex items-center justify-between gap-2 mb-1.5">
-              <div className="flex items-center gap-1.5 text-amber-900">
-                <CheckCircle2 className="w-4 h-4 text-[#1B4D8E] shrink-0" />
+              <div className="flex items-center gap-1.5 text-[#0F5E4B]">
+                <CheckCircle2 className="w-4 h-4 text-[#0F5E4B] shrink-0" />
                 <span className="text-xs font-bold">
-                  Correction &amp; tip
+                  Correzione e consiglio
                 </span>
               </div>
             </div>
 
-            {/* Corrected English Sentence with Audio Button */}
-            <div className="flex items-center justify-between gap-2 bg-[#F6F8FC] border border-[#D5DFEC] rounded-xl px-3 py-2 mb-2">
-              <p className="text-[14px] font-semibold text-[#1B4D8E] leading-snug">
-                {message.correction.correctedEnglish}
+            {/* Corrected Italian Sentence with Audio Button */}
+            <div className="flex items-center justify-between gap-2 bg-[#F5F8F6] border border-[#D6E2DC] rounded-xl px-3 py-2 mb-2">
+              <p className="text-[14px] font-semibold text-[#0F5E4B] leading-snug">
+                {message.correction.correctedItalian}
               </p>
               <button
                 type="button"
                 onClick={() =>
                   onPlayAudio({
                     id: correctionAudioId,
-                    text: message.correction!.correctedEnglish,
+                    text: message.correction!.correctedItalian,
                     level,
                     slow: false,
                   })
                 }
-                aria-label="Listen to correction"
-                className={`min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                aria-label="Ascolta la correzione"
+                className={`min-w-[38px] min-h-[38px] rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                   isPlayingCorr
-                    ? 'bg-[#1B4D8E] text-white'
-                    : 'bg-white border border-[#D5DFEC] text-[#1B4D8E] hover:bg-[#EBF2FC]'
+                    ? 'bg-[#0F5E4B] text-white'
+                    : 'bg-white border border-[#D6E2DC] text-[#0F5E4B] hover:bg-[#EAF5F1]'
                 }`}
               >
                 {isLoadingCorr ? (
@@ -293,8 +293,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               </button>
             </div>
 
-            {/* Concise English Explanation */}
-            <p className="text-[13.5px] leading-relaxed text-[#334663]">
+            {/* Concise Italian Explanation */}
+            <p className="text-[13.5px] leading-relaxed text-[#2F463D]">
               {message.correction.explanation}
             </p>
           </div>
